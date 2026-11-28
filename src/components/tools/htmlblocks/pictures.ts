@@ -100,7 +100,6 @@ export const ART_PICTURES: [PictureCategory, string, string, string][] = [
   ["Objects", "hourglass", "231b", "An hourglass"],
   ["Objects", "gear", "2699", "A gear"],
   ["Objects", "calendar", "1f4c5", "A calendar"],
-  ["Objects", "hammer", "1f528", "A hammer"],
   ["Animals", "dog", "1f415", "A dog"],
   ["Animals", "cat", "1f408", "A cat"],
   ["Animals", "rabbit", "1f407", "A rabbit"],

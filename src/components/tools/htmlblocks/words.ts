@@ -108,7 +108,7 @@ export const WORD_BANK: WordTopic[] = [
     art: "1f34e",
     words: [
       ...group("heading", [["Healthy Snacks", "1f34e"], ["Fruits", "1f347"], ["Vegetables", "1f966"], ["Breakfast", "1f95e"], ["Lunch", "1f957"]]),
-      ...group("sentence", [["Fruit is a healthy snack.", "1f34e"], ["Vegetables help us grow strong.", "1f966"], ["Drink water every day.", "1f964"], ["Milk helps build strong bones.", "1f95b"], ["I like pancakes for breakfast.", "1f95e"], ["Wash your hands before you eat.", "1f9fc"], ["Carrots are crunchy.", "1f955"], ["Bananas are a good snack.", "1f34c"], ["Bread is made from flour.", "1f35e"], ["We share food with friends.", "1f9fa"]]),
+      ...group("sentence", [["Fruit is a healthy snack.", "1f34e"], ["Vegetables help us grow strong.", "1f966"], ["Eggs give us protein.", "1f95a"], ["Drink water every day.", "1f964"], ["I like pancakes for breakfast.", "1f95e"], ["Wash your hands before you eat.", "1f9fc"], ["Carrots are crunchy.", "1f955"], ["Bananas are a good snack.", "1f34c"], ["Bread is made from flour.", "1f35e"], ["We share food with friends.", "1f9fa"]]),
       ...group("item", [["Apple", "1f34e"], ["Banana", "1f34c"], ["Orange", "1f34a"], ["Grapes", "1f347"], ["Pear", "1f350"], ["Strawberry", "1f353"], ["Watermelon", "1f349"], ["Carrot", "1f955"], ["Broccoli", "1f966"], ["Corn", "1f33d"], ["Cheese", "1f9c0"], ["Bread", "1f35e"], ["Rice", "1f35a"], ["Pasta", "1f35d"], ["Salad", "1f957"], ["Milk", "1f95b"], ["Pancakes", "1f95e"], ["Egg", "1f95a"]]),
       ...group("link", [["Snack ideas", "1f34e"], ["Learn more", "1f50e"]]),
     ],
@@ -119,7 +119,7 @@ export const WORD_BANK: WordTopic[] = [
     art: "26bd",
     words: [
       ...group("heading", [["Let's Play!", "26bd"], ["Team Sports", "1f3c0"], ["Winter Fun", "26f8"], ["Game Day", "1f3df"], ["Fun Outside", "1fa81"]]),
-      ...group("sentence", [["Playing outside is good for us.", "2600"], ["Soccer is played with a ball.", "26bd"], ["We play hockey on the ice.", "1f3d2"], ["I can ride my bike.", "1f6b2"], ["Stretch before you play.", "1f45f"], ["Drink water when you play.", "1f964"], ["Take turns and play fair.", "1f501"], ["Good teams work together.", "1f3c6"], ["Skating is fun in winter.", "26f8"], ["Sledding is fun on a snowy hill.", "1f6f7"]]),
+      ...group("sentence", [["Playing outside is good for us.", "2600"], ["Soccer is played with a ball.", "26bd"], ["We play hockey on the ice.", "1f3d2"], ["I like to ride a bike.", "1f6b2"], ["Stretch before you play.", "1f45f"], ["Drink water when you play.", "1f964"], ["Take turns and play fair.", "1f501"], ["Good teams work together.", "1f3c6"], ["Skating is fun in winter.", "26f8"], ["Sledding is fun on a snowy hill.", "1f6f7"]]),
       ...group("item", [["Soccer", "26bd"], ["Basketball", "1f3c0"], ["Baseball", "26be"], ["Hockey", "1f3d2"], ["Tennis", "1f3be"], ["Volleyball", "1f3d0"], ["Badminton", "1f3f8"], ["Ping pong", "1f3d3"], ["Skating", "26f8"], ["Skiing", "1f3bf"], ["Sledding", "1f6f7"], ["Biking", "1f6b2"], ["Skateboarding", "1f6f9"], ["Flying disc", "1f94f"], ["Running", "1f45f"], ["Kite flying", "1fa81"]]),
       ...group("link", [["Let's play", "26bd"], ["Learn more", "1f50e"]]),
     ],
