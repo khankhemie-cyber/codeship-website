@@ -166,7 +166,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
             </label>
           ))}
         </div>
-        <p className={hintClass}>Select all that apply. Leave blank if you are applying for online classes only.</p>
+        <p className={hintClass}>Select every area you can travel to.</p>
       </fieldset>
 
       <div>

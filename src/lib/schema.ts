@@ -1,7 +1,7 @@
 import { FLAT_PRICE_CAD } from "@/config/offering";
 import { IN_PERSON_VENUE, IN_PERSON_EXTRA_SLOTS, type ProgramSlug } from "@/data/locations";
 import { PHONE_E164 } from "@/config/contact";
-import { ABOUT_COMPANY, CAREER_AREAS, HIRING_PROCESS_TEXT, JOB_DATE_POSTED, JOB_VALID_THROUGH, LOCATION_TEXT, WORK_AUTHORIZATION, roleOffer, type CareerRole } from "@/config/careers";
+import { ABOUT_COMPANY, CAREER_AREAS, CAREERS_HOME_POSTAL_CODE, HIRING_PROCESS_TEXT, POSTING_DISCLOSURES, JOB_DATE_POSTED, JOB_VALID_THROUGH, LOCATION_TEXT, WORK_AUTHORIZATION, roleOffer, type CareerRole } from "@/config/careers";
 
 export function organizationSchema() {
   return {
@@ -357,6 +357,7 @@ export function jobPostingSchema(role: CareerRole) {
     section("What we offer", list(roleOffer(role))),
     section("Location", paras([LOCATION_TEXT])),
     section("Hiring process", paras([HIRING_PROCESS_TEXT])),
+    paras(POSTING_DISCLOSURES),
   ].join("");
 
   return {
@@ -367,7 +368,7 @@ export function jobPostingSchema(role: CareerRole) {
     identifier: { "@type": "PropertyValue", name: "CODEship Academy", value: role.slug },
     datePosted: JOB_DATE_POSTED,
     validThrough: `${JOB_VALID_THROUGH}T23:59:59-05:00`,
-    employmentType: "CONTRACTOR",
+    employmentType: ["PART_TIME", "CONTRACTOR"],
     eligibilityToWorkRequirement: WORK_AUTHORIZATION,
     responsibilities: role.responsibilities.join(". ") + ".",
     qualifications: role.qualifications.join(". ") + ".",
@@ -387,6 +388,7 @@ export function jobPostingSchema(role: CareerRole) {
               streetAddress: IN_PERSON_VENUE.street,
               addressLocality: IN_PERSON_VENUE.city,
               addressRegion: "ON",
+              postalCode: CAREERS_HOME_POSTAL_CODE,
               addressCountry: "CA",
             }
           : { "@type": "PostalAddress", addressLocality: area, addressRegion: "ON", addressCountry: "CA" },

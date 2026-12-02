@@ -25,8 +25,8 @@ export function generateMetadata({ params }: { params: { role: string } }): Meta
   const role = findRole(params.role);
   if (!role) return {};
   return pageMetadata({
-    title: `${role.title}, $${role.hourlyRate}/hr Contract | CODEship Academy`,
-    description: `${role.title} at CODEship Academy: $${role.hourlyRate}/hr CAD, contract, starting immediately. ${role.summary} Online and at partner sites in ${CAREER_AREAS_TEXT}.`,
+    title: `${role.title}, $${role.hourlyRate}/hr Part-time | CODEship Academy`,
+    description: `${role.title} at CODEship Academy: $${role.hourlyRate}/hr CAD, part-time contract, 4 to 10 hours a week, starting immediately. ${role.summary} Online and at partner sites in ${CAREER_AREAS_TEXT}.`,
     path: `/careers/${role.slug}`,
   });
 }

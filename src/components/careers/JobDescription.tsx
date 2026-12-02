@@ -2,6 +2,7 @@ import {
   ABOUT_COMPANY,
   HIRING_PROCESS_TEXT,
   LOCATION_TEXT,
+  POSTING_DISCLOSURES,
   roleOffer,
   type CareerRole,
 } from "@/config/careers";
@@ -62,6 +63,14 @@ export default function JobDescription({ role }: { role: CareerRole }) {
 
       <Heading>Hiring process</Heading>
       <Paragraphs items={[HIRING_PROCESS_TEXT]} />
+
+      <div className="mt-12 pt-8 border-t border-[#001532]/10 space-y-3">
+        {POSTING_DISCLOSURES.map((line) => (
+          <p key={line} className="text-base text-gray-600 leading-relaxed">
+            {line}
+          </p>
+        ))}
+      </div>
     </article>
   );
 }

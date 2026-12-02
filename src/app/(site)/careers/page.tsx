@@ -8,7 +8,7 @@ import { breadcrumbSchema } from "@/lib/schema";
 export const metadata: Metadata = pageMetadata({
   title: "Careers: Coding and Robotics Instructors | CODEship Academy",
   description:
-    "CODEship Academy is hiring a Senior Instructor ($35/hr) and an Assistant Instructor ($20/hr). Contract roles teaching coding and robotics to students aged 4 to 16, online and in Durham Region, Markham, Stouffville, Scarborough and Vaughan.",
+    "CODEship Academy is hiring a Senior Instructor ($35/hr) and an Assistant Instructor ($20/hr). Part-time contract roles, 4 to 10 hours a week, teaching coding and robotics to students aged 4 to 16, online and in Durham Region, Markham, Stouffville, Scarborough and Vaughan.",
   path: "/careers",
 });
 
@@ -45,7 +45,7 @@ export default function CareersPage() {
       </Section>
 
       <Section id="roles">
-        <SectionHeader title="Open positions" lead="Two contract roles, both starting immediately." />
+        <SectionHeader title="Open positions" lead="Two part-time contract roles, 4 to 10 hours a week, starting immediately. Both involve travel between partner sites." />
         <OpenPositions />
       </Section>
     </>

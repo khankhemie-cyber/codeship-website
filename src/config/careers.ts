@@ -31,23 +31,40 @@ export const CAREER_AREAS_TEXT = `${CAREER_AREAS.slice(0, -1).join(", ")} and ${
 
 /** Where Durham-based hires may also have shifts. */
 export const CAREERS_HOME_LOCATION = "21 Simcoe St South, Oshawa";
+export const CAREERS_HOME_POSTAL_CODE = "L1H 4G1";
+
+export const HOURS_TEXT = "4 to 10 hours a week";
 
 export const ROBOTICS_KITS = "Makeblock mBot2, LEGO SPIKE, Edison V3 and micro:bit";
 
 /** Shown under the job title, LinkedIn-style. */
-export const JOB_LOCATION_LINE = `${CAREER_AREAS_TEXT}, ON (hybrid: online and on-site)`;
+export const JOB_LOCATION_LINE = `${CAREER_AREAS_TEXT}, ON (on-site at partner sites, plus online)`;
 
 export const ABOUT_COMPANY = [
   "CODEship Academy teaches coding, AI and STEM to students aged 4 to 16. Classes run in person at partner sites across Durham Region, Markham, Stouffville, Scarborough and Vaughan, at our home at Core21 in Oshawa, and live online across Canada.",
   `Students learn through hands-on projects, using CODEship's own coding software and curriculum alongside ${ROBOTICS_KITS} robotics kits. Our mission is simple: every child has an idea worth building, and we give them the skills and the confidence to build it.`,
 ];
 
-export const LOCATION_TEXT = `This role is hybrid. Classes are taught online or in person at partner sites in ${CAREER_AREAS_TEXT}, and a travel allowance is included when you travel to a partner site. Candidates based in Durham Region may also have shifts at our location at ${CAREERS_HOME_LOCATION}.`;
+export const LOCATION_TEXT = `This role involves travel. Classes are taught in person at partner sites in ${CAREER_AREAS_TEXT}, as well as online, and you should be able to travel between partner sites. A travel allowance is included when you travel to a partner site. Candidates based in Durham Region may also have shifts at our location at ${CAREERS_HOME_LOCATION}.`;
 
 export const HIRING_PROCESS_TEXT =
   "Our hiring process has four stages: an initial screening, two interviews and an offer. Successful candidates provide a current Vulnerable Sector Check before their start date.";
 
 export const WORK_AUTHORIZATION = "Legally eligible to work in Canada without sponsorship";
+
+export const TRAVEL_REQUIREMENT = `Able to travel to partner sites in ${CAREER_AREAS_TEXT}`;
+
+/**
+ * Closing statements on every job description. The vacancy and AI lines are
+ * the disclosures Ontario's Employment Standards Act asks of public job
+ * postings (in force January 1, 2026). Update them if either fact changes.
+ */
+export const POSTING_DISCLOSURES = [
+  "CODEship Academy is an equal opportunity employer. We welcome applications from all qualified candidates and do not discriminate on any ground protected by the Ontario Human Rights Code.",
+  "Accommodations are available on request for candidates taking part in any part of the hiring process. If you need an accommodation, email admin@codeshipacademy.com and we will work with you to meet your needs.",
+  "This posting is for a new position, not an existing vacancy.",
+  "CODEship Academy does not use artificial intelligence to screen, assess or select applicants.",
+];
 
 export type RoleSlug = "senior-instructor" | "assistant-instructor";
 
@@ -69,7 +86,7 @@ export interface CareerRole {
 export function roleOffer(role: CareerRole): string[] {
   return [
     `$${role.hourlyRate} per hour (CAD)`,
-    "Flexible scheduling: approximately 2 to 4 hours a week to start, with the opportunity to take on more classes and shifts",
+    `Part-time hours: ${HOURS_TEXT}, with flexible scheduling`,
     "Travel allowance when travelling to partner sites",
     "The opportunity to grow your teaching career",
   ];
@@ -80,10 +97,10 @@ export const ROLES: CareerRole[] = [
     slug: "senior-instructor",
     title: "Senior Instructor",
     hourlyRate: 35,
-    summary: "Lead coding and robotics classes for students aged 4 to 16.",
+    summary: "Lead coding and robotics classes for students aged 4 to 16 at partner sites across the Greater Toronto Area.",
     aboutRole: [
-      "We are hiring a Senior Instructor to lead coding and robotics classes for students aged 4 to 16. You will run classes of up to 20 students, online or at our partner sites, teaching with CODEship's own curriculum and software and our robotics kits.",
-      "This is a contract position (not permanent) starting immediately, at approximately 2 to 4 hours a week, with the opportunity to take on more classes and shifts.",
+      "We are hiring a Senior Instructor to lead coding and robotics classes for students aged 4 to 16. We are looking for an instructor who can travel: you will run classes of up to 20 students at our partner sites, as well as online, teaching with CODEship's own curriculum and software and our robotics kits.",
+      `This is a part-time contract position (not permanent) starting immediately, at ${HOURS_TEXT}.`,
     ],
     responsibilities: [
       "Lead and manage classes of up to 20 students, online and in person",
@@ -95,6 +112,7 @@ export const ROLES: CareerRole[] = [
     qualifications: [
       "A background in coding, programming and robotics",
       "Able to teach in English",
+      TRAVEL_REQUIREMENT,
       WORK_AUTHORIZATION,
       "A current Vulnerable Sector Check, provided before your start date",
     ],
@@ -104,10 +122,10 @@ export const ROLES: CareerRole[] = [
     slug: "assistant-instructor",
     title: "Assistant Instructor",
     hourlyRate: 20,
-    summary: "Support the lead instructor in coding and robotics classes for students aged 4 to 16.",
+    summary: "Support the lead instructor in coding and robotics classes for students aged 4 to 16 at partner sites across the Greater Toronto Area.",
     aboutRole: [
-      "We are hiring an Assistant Instructor to support our lead instructors in coding and robotics classes for students aged 4 to 16. You will work alongside the lead instructor in classes of up to 20 students, online or at our partner sites.",
-      "The role is open to candidates who are earlier in their career: less experience is required. It is a contract position (not permanent) starting immediately, at approximately 2 to 4 hours a week, with the opportunity to take on more classes and shifts.",
+      "We are hiring an Assistant Instructor to support our lead instructors in coding and robotics classes for students aged 4 to 16. We are looking for someone who can travel: you will work alongside the lead instructor in classes of up to 20 students at our partner sites, as well as online.",
+      `The role is open to candidates who are earlier in their career: less experience is required. It is a part-time contract position (not permanent) starting immediately, at ${HOURS_TEXT}.`,
     ],
     responsibilities: [
       "Support the lead instructor in classes of up to 20 students, online and in person",
@@ -119,6 +137,7 @@ export const ROLES: CareerRole[] = [
     qualifications: [
       "An interest or background in coding, programming or robotics",
       "Able to teach in English",
+      TRAVEL_REQUIREMENT,
       WORK_AUTHORIZATION,
       "A current Vulnerable Sector Check, provided before your start date",
     ],

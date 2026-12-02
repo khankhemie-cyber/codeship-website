@@ -1,11 +1,11 @@
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ApplyButton from "@/components/careers/ApplyButton";
 import { CircuitLines } from "@/components/ui/Stem";
-import { JOB_LOCATION_LINE, type CareerRole } from "@/config/careers";
+import { HOURS_TEXT, JOB_LOCATION_LINE, type CareerRole } from "@/config/careers";
 
 /** Job title block, laid out like a LinkedIn or Indeed posting header. */
 export default function JobHeader({ role, crumbs }: { role: CareerRole; crumbs: { name: string; href: string }[] }) {
-  const facts = [`$${role.hourlyRate}/hour CAD`, "Contract", "Hybrid", "Starts immediately"];
+  const facts = [`$${role.hourlyRate}/hour CAD`, "Part-time", "Contract", HOURS_TEXT, "Travel required", "Starts immediately"];
   return (
     <section className="relative overflow-hidden bg-[#001532] bg-dotgrid-dark">
       <CircuitLines className="absolute -right-12 -top-6 w-80 opacity-30 hidden md:block" />

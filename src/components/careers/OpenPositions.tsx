@@ -29,7 +29,7 @@ export default function OpenPositions() {
             <div className="md:text-right flex md:flex-col md:items-end justify-between md:justify-start gap-3">
               <p className="text-base">
                 <span className="font-bold text-[#001532]">${role.hourlyRate}/hour</span>
-                <span className="text-gray-600"> · Contract</span>
+                <span className="text-gray-600"> · Part-time contract</span>
               </p>
               <span className="inline-flex items-center gap-2 text-base font-bold text-[#0F6F7C]">
                 View role and apply <Arrow />
