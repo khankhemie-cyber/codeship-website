@@ -17,9 +17,12 @@ const navLinks = [
   { href: "/about", label: "About" },
 ];
 
-// Secondary link, grouped with the CTA on the right so it doesn't compete
+// Secondary links, grouped with the CTA on the right so they don't compete
 // with the main destinations.
-const contactLink = { href: "/contact", label: "Contact" };
+const utilityLinks = [
+  { href: "/careers", label: "Careers" },
+  { href: "/contact", label: "Contact" },
+];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -163,7 +166,7 @@ export default function Navigation() {
 
               {/* Utility group: Contact + primary CTA */}
               <div className={`ml-3 xl:ml-5 pl-3 xl:pl-5 border-l flex items-center gap-1 xl:gap-2 ${overHero ? "border-white/20" : "border-[#001532]/10"}`}>
-                <ul onMouseLeave={() => setHovered(null)}>{renderDesktopLink(contactLink)}</ul>
+                <ul className="flex items-center" onMouseLeave={() => setHovered(null)}>{utilityLinks.map(renderDesktopLink)}</ul>
                 <SplitButton href={cta.href} tone={overHero ? "light" : "dark"} size="sm">
                   {cta.label}
                 </SplitButton>
@@ -207,7 +210,7 @@ export default function Navigation() {
                   animate="shown"
                   variants={{ shown: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } } }}
                 >
-                  {[...navLinks, contactLink].map((link) => {
+                  {[...navLinks, ...utilityLinks].map((link) => {
                     const active = isActive(pathname, link.href);
                     return (
                       <motion.li
