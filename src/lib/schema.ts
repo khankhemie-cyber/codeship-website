@@ -1,7 +1,7 @@
 import { FLAT_PRICE_CAD } from "@/config/offering";
 import { IN_PERSON_VENUE, IN_PERSON_EXTRA_SLOTS, type ProgramSlug } from "@/data/locations";
 import { PHONE_E164 } from "@/config/contact";
-import { CAREER_AREAS, CLASSROOM, JOB_DATE_POSTED, JOB_VALID_THROUGH, LOCATION_TERMS, ROLE_DETAILS, WORK_AUTHORIZATION, type CareerRole } from "@/config/careers";
+import { ABOUT_COMPANY, CAREER_AREAS, HIRING_PROCESS_TEXT, JOB_DATE_POSTED, JOB_VALID_THROUGH, LOCATION_TEXT, WORK_AUTHORIZATION, roleOffer, type CareerRole } from "@/config/careers";
 
 export function organizationSchema() {
   return {
@@ -345,20 +345,18 @@ export function campEventSchema(camp: {
  */
 export function jobPostingSchema(role: CareerRole) {
   const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+  const section = (title: string, body: string) => `<p><strong>${title}</strong></p>${body}`;
+  const paras = (items: string[]) => items.map((i) => `<p>${i}</p>`).join("");
+  // Mirrors the visible job description (components/careers/JobDescription.tsx).
   const description = [
-    `<p><strong>About the role</strong></p>`,
-    `<p>${role.about}</p>`,
-    list([`Pay: $${role.hourlyRate} per hour (CAD)`, ...ROLE_DETAILS.map((d) => `${d.label}: ${d.value}`)]),
-    `<p><strong>What you'll do</strong></p>`,
-    list(role.duties),
-    `<p><strong>In the classroom</strong></p>`,
-    list(CLASSROOM),
-    `<p><strong>Locations and travel</strong></p>`,
-    list(LOCATION_TERMS),
-    `<p><strong>Requirements</strong></p>`,
-    list(role.requirements),
-    `<p><strong>Assets</strong></p>`,
-    list(role.assets),
+    section("About CODEship Academy", paras(ABOUT_COMPANY)),
+    section("About the role", paras(role.aboutRole)),
+    section("Key responsibilities", list(role.responsibilities)),
+    section("Qualifications", list(role.qualifications)),
+    section("Preferred qualifications", list(role.preferred)),
+    section("What we offer", list(roleOffer(role))),
+    section("Location", paras([LOCATION_TEXT])),
+    section("Hiring process", paras([HIRING_PROCESS_TEXT])),
   ].join("");
 
   return {
@@ -371,7 +369,8 @@ export function jobPostingSchema(role: CareerRole) {
     validThrough: `${JOB_VALID_THROUGH}T23:59:59-05:00`,
     employmentType: "CONTRACTOR",
     eligibilityToWorkRequirement: WORK_AUTHORIZATION,
-    responsibilities: role.duties.join(". ") + ".",
+    responsibilities: role.responsibilities.join(". ") + ".",
+    qualifications: role.qualifications.join(". ") + ".",
     hiringOrganization: {
       "@type": "Organization",
       name: "CODEship Academy",
