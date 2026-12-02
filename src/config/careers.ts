@@ -114,12 +114,12 @@ export const ROLES: CareerRole[] = [
     ],
     qualifications: [
       "A background in coding, programming and robotics",
-      "Able to teach in English",
+      "Experience working with children",
       TRAVEL_REQUIREMENT,
       WORK_AUTHORIZATION,
       "A current Vulnerable Sector Check, provided before your start date",
     ],
-    preferred: ["Experience working with children", "Teaching experience"],
+    preferred: ["Coding experience with JavaScript and Python", "Teaching experience"],
   },
   {
     slug: "assistant-instructor",
@@ -139,11 +139,11 @@ export const ROLES: CareerRole[] = [
     ],
     qualifications: [
       "An interest or background in coding, programming or robotics",
-      "Able to teach in English",
+      "Experience working with children",
       TRAVEL_REQUIREMENT,
       WORK_AUTHORIZATION,
       "A current Vulnerable Sector Check, provided before your start date",
     ],
-    preferred: ["Experience working with children", "Teaching experience"],
+    preferred: ["Coding experience with JavaScript and Python", "Teaching experience"],
   },
 ];
