@@ -81,4 +81,5 @@
 - [Ship It! Arcade](https://www.codeshipacademy.com/ship-it): 5 free browser coding games for ages 4-14 (Bus Buddies Road Trip, Rover Rescue, Prompt Pilot, App Studio, Bot Trainer); no sign-up, works on Chromebooks
 - [Resources & articles](https://www.codeshipacademy.com/resources)
 - [Registration](https://www.codeshipacademy.com/register)
+- [Careers](https://www.codeshipacademy.com/careers) (Senior Instructor and Assistant Instructor, contract)
 - [Contact](https://www.codeshipacademy.com/contact): admin@codeshipacademy.com, (289) 314-3401
