@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CAREER_AREAS, CAREERS_EMAIL, CAREERS_FORMSPREE_ID, ROLES, type RoleSlug } from "@/config/careers";
+import { CAREER_AREAS, CAREERS_EMAIL, CAREERS_HUBSPOT_FORM_ID, ROLES, type RoleSlug } from "@/config/careers";
+import { HUBSPOT_PORTAL_ID } from "@/components/HubSpotForm";
 
 const CONFIRMATIONS = [
-  { name: "Work authorization", text: "I am legally able to work in Canada without sponsorship." },
-  { name: "Vulnerable Sector Check", text: "I am able to obtain a current Vulnerable Sector Check." },
+  { name: "careers_work_authorization", text: "I am legally able to work in Canada without sponsorship." },
+  { name: "careers_vsc", text: "I am able to obtain a current Vulnerable Sector Check." },
 ];
 
 /** Fired by ApplyButton so the form can preselect the role a visitor chose. */
@@ -43,7 +44,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
     if (status === "sent" || status === "error") statusRef.current?.focus();
   }, [status]);
 
-  if (!CAREERS_FORMSPREE_ID) {
+  if (!CAREERS_HUBSPOT_FORM_ID) {
     return (
       <div className="bg-white border border-gray-200 p-6 sm:p-8">
         <p className="text-base text-gray-700 leading-relaxed">
@@ -61,27 +62,38 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
+    if (data.get("website")) return; // honeypot: only bots fill it in
 
-    // Send the multi-select as one readable line rather than repeated keys.
-    const locations = data.getAll("Preferred locations").map(String);
-    data.delete("Preferred locations");
-    data.set("Preferred locations", locations.length ? locations.join(", ") : "None selected");
-
-    const roleTitle = ROLES.find((r) => r.slug === data.get("Role"))?.title ?? "";
-    data.set("Role", roleTitle);
-    data.set("_subject", `Instructor application: ${roleTitle}, ${data.get("Name")}`);
+    // HubSpot contact properties (created in the CODEship portal). Multiple
+    // checkbox values are joined with ";", single checkboxes send "true".
+    const fields: { objectTypeId: string; name: string; value: string }[] = [];
+    const names = ["firstname", "lastname", "email", "phone", "careers_role", "careers_format", "careers_locations", "careers_availability", "careers_resume_link", "careers_message", "careers_work_authorization", "careers_vsc"];
+    for (const name of names) {
+      const values = data.getAll(name).map(String).filter(Boolean);
+      if (!values.length) continue;
+      let value = values.join(";");
+      if (name === "careers_role") value = ROLES.find((r) => r.slug === value)?.title ?? value;
+      if (name === "careers_work_authorization" || name === "careers_vsc") value = "true";
+      fields.push({ objectTypeId: "0-1", name, value });
+    }
 
     setStatus("sending");
     setError("");
     try {
-      const res = await fetch(`https://formspree.io/f/${CAREERS_FORMSPREE_ID}`, {
-        method: "POST",
-        body: data,
-        headers: { Accept: "application/json" },
-      });
+      const res = await fetch(
+        `https://api.hsforms.com/submissions/v3/integration/submit/${HUBSPOT_PORTAL_ID}/${CAREERS_HUBSPOT_FORM_ID}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fields,
+            context: { pageUri: window.location.href, pageName: document.title },
+          }),
+        },
+      );
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        const message = body?.errors?.map((x: { message: string }) => x.message).join(" ");
+        const message = body?.errors?.map((x: { message: string }) => x.message).join(" ") || body?.message;
         throw new Error(message || "The application could not be sent.");
       }
       form.reset();
@@ -109,13 +121,17 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
 
   return (
     <form onSubmit={handleSubmit} className="bg-white border border-gray-200 p-6 sm:p-8 space-y-6">
-      {/* Formspree honeypot: hidden from people, filled in by bots. */}
-      <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      {/* Honeypot: hidden from people, filled in by bots. */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="sm:col-span-2">
-          <label htmlFor="app-name" className={labelClass}>Full name</label>
-          <input id="app-name" name="Name" type="text" autoComplete="name" required className={inputClass} />
+        <div>
+          <label htmlFor="app-first" className={labelClass}>First name</label>
+          <input id="app-first" name="firstname" type="text" autoComplete="given-name" required className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="app-last" className={labelClass}>Last name</label>
+          <input id="app-last" name="lastname" type="text" autoComplete="family-name" required className={inputClass} />
         </div>
         <div>
           <label htmlFor="app-email" className={labelClass}>Email</label>
@@ -123,7 +139,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         </div>
         <div>
           <label htmlFor="app-phone" className={labelClass}>Phone</label>
-          <input id="app-phone" name="Phone" type="tel" autoComplete="tel" required className={inputClass} />
+          <input id="app-phone" name="phone" type="tel" autoComplete="tel" required className={inputClass} />
         </div>
       </div>
 
@@ -131,7 +147,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         <label htmlFor="app-role" className={labelClass}>Role</label>
         <select
           id="app-role"
-          name="Role"
+          name="careers_role"
           required
           value={role}
           onChange={(e) => setRole(e.target.value as RoleSlug)}
@@ -149,7 +165,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           {FORMATS.map((f) => (
             <label key={f.value} className="flex items-center gap-2.5 text-base text-gray-800 cursor-pointer">
-              <input type="radio" name="Format" value={f.value} required className="h-5 w-5 accent-[#0F6F7C]" />
+              <input type="radio" name="careers_format" value={f.value} required className="h-5 w-5 accent-[#0F6F7C]" />
               {f.label}
             </label>
           ))}
@@ -161,19 +177,19 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {CAREER_AREAS.map((area) => (
             <label key={area} className="flex items-center gap-2.5 text-base text-gray-800 cursor-pointer">
-              <input type="checkbox" name="Preferred locations" value={area} className="h-5 w-5 accent-[#0F6F7C]" />
+              <input type="checkbox" name="careers_locations" value={area} className="h-5 w-5 accent-[#0F6F7C]" />
               {area}
             </label>
           ))}
         </div>
-        <p className={hintClass}>Select all that apply. Leave blank if you are applying for online classes only.</p>
+        <p className={hintClass}>Select every area you can travel to.</p>
       </fieldset>
 
       <div>
         <label htmlFor="app-availability" className={labelClass}>Availability</label>
         <textarea
           id="app-availability"
-          name="Availability"
+          name="careers_availability"
           rows={3}
           required
           placeholder="Days and times you are available"
@@ -185,7 +201,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         <label htmlFor="app-resume" className={labelClass}>Resume link</label>
         <input
           id="app-resume"
-          name="Resume link"
+          name="careers_resume_link"
           type="url"
           inputMode="url"
           placeholder="https://"
@@ -204,7 +220,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
         <label htmlFor="app-message" className={labelClass}>Message</label>
         <textarea
           id="app-message"
-          name="Message"
+          name="careers_message"
           rows={4}
           placeholder="A short note about your background and why you are applying"
           className={inputClass}
