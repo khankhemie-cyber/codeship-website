@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/lp/", "/tools/", "/workbooks/", "/quizzes/"],
+        disallow: ["/lp/", "/tools/", "/workbooks/", "/quizzes/", "/admin/"],
       },
       // Explicit AI-crawler allowances for 2026 GEO discovery (ChatGPT,
       // Claude, Perplexity, Gemini's Google-Extended, Apple, Copilot via Bing,
@@ -24,7 +24,7 @@ export default function robots(): MetadataRoute.Robots {
       ...AI_CRAWLERS.map((userAgent) => ({
         userAgent,
         allow: "/",
-        disallow: ["/lp/", "/tools/", "/workbooks/", "/quizzes/"],
+        disallow: ["/lp/", "/tools/", "/workbooks/", "/quizzes/", "/admin/"],
       })),
     ],
     sitemap: "https://www.codeshipacademy.com/sitemap.xml",
