@@ -13,7 +13,8 @@ interface Props {
   className?: string;
 }
 
-const PORTAL_ID = "342242925";
+export const HUBSPOT_PORTAL_ID = "342242925";
+const PORTAL_ID = HUBSPOT_PORTAL_ID;
 const REGION = "na3";
 
 export default function HubSpotForm({

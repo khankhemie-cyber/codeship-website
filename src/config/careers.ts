@@ -6,12 +6,15 @@
  */
 
 /**
- * Formspree form ID for instructor applications (the part after
- * https://formspree.io/f/). Submissions are delivered to whichever email the
- * form is set up with in Formspree; it should be admin@codeshipacademy.com.
- * While this is empty the page shows an email-to-apply note instead of the form.
+ * HubSpot form GUID for instructor applications (Marketing > Forms > the form >
+ * the ID in its URL or embed code). The careers form posts to HubSpot's
+ * submission API with contact properties named careers_* plus firstname,
+ * lastname, email and phone; the HubSpot form must include each of them.
+ * HubSpot emails each submission to the recipients set on the form
+ * (admin@codeshipacademy.com). While this is empty the page shows an
+ * email-to-apply note instead of the form.
  */
-export const CAREERS_FORMSPREE_ID = "";
+export const CAREERS_HUBSPOT_FORM_ID = "";
 
 export const CAREERS_EMAIL = "admin@codeshipacademy.com";
 
