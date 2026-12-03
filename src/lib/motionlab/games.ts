@@ -1,20 +1,17 @@
 /**
  * Motion Lab: CODEship's camera movement games, for instructor-led classes.
  *
- * Access is decided on the server. An instructor signs in with the instructor
- * password (the same one as the quiz results page, QUIZ_INSTRUCTOR_PASSWORD),
- * which sets an HttpOnly cookie. Game files sit in this public repo only in
+ * Access is decided on the server (see auth.ts). Game files sit in this public repo only in
  * encrypted form (public/motion-lab/encrypted/<id>.bin) and are decrypted on
- * the server with MOTION_LAB_FILE_KEY after the instructor check. Each game is
+ * the server with MOTION_LAB_FILE_KEY after the access check. Each game is
  * handed out with a licence that lasts LICENCE_SECONDS and is renewed quietly
- * while the instructor is still signed in; when renewal fails, play stops.
+ * while access still holds; when renewal fails, play stops.
  * Setup steps: docs/motion-lab.md.
  */
 
 import { hmacHex, safeEqual } from "@/lib/workbooks";
-import { getInstructorPassword } from "@/lib/quizzes";
 
-import { MOTION_GAMES } from "@/lib/motionlabGames";
+import { MOTION_GAMES } from "@/lib/motionlab/list";
 
 export { MOTION_GAMES };
 
@@ -41,19 +38,26 @@ export async function decryptGame(id: string, data: ArrayBuffer) {
   return new TextDecoder().decode(plain);
 }
 
-/** A licence is "<expiry seconds>.<signature>", signed with the instructor password. */
-export async function issueLicence(now = Date.now()) {
-  const password = getInstructorPassword();
-  if (!password) return null;
-  const exp = Math.floor(now / 1000) + LICENCE_SECONDS;
-  return { licence: `${exp}.${await hmacHex(password, `codeship-motionlab:${exp}`)}`, exp };
+/**
+ * A licence is "<expiry>.<usage id>.<signature>", signed with MOTION_LAB_FILE_KEY
+ * and tied to the sign-in session it was issued to, so it cannot be reused elsewhere.
+ */
+async function sign(exp: number, usage: string, session: string) {
+  const key = process.env.MOTION_LAB_FILE_KEY;
+  if (!key) throw new Error("MOTION_LAB_FILE_KEY is not set");
+  return hmacHex(key, `codeship-motionlab:${exp}:${usage}:${session}`);
 }
 
-export async function licenceValid(licence: string | null | undefined, now = Date.now()) {
-  const password = getInstructorPassword();
-  if (!password || !licence) return false;
-  const [expStr, sig] = licence.split(".");
+export async function issueLicence(usage: string, session: string, now = Date.now()) {
+  const exp = Math.floor(now / 1000) + LICENCE_SECONDS;
+  return { licence: `${exp}.${usage}.${await sign(exp, usage, session)}`, exp };
+}
+
+/** Returns the usage id when the licence is genuine, unexpired and belongs to this session. */
+export async function checkLicence(licence: unknown, session: string, now = Date.now()) {
+  if (typeof licence !== "string") return null;
+  const [expStr, usage, sig] = licence.split(".");
   const exp = Number(expStr);
-  if (!Number.isFinite(exp) || !sig || exp * 1000 < now) return false;
-  return safeEqual(sig, await hmacHex(password, `codeship-motionlab:${exp}`));
+  if (!Number.isFinite(exp) || !usage || !sig || exp * 1000 < now) return null;
+  return safeEqual(sig, await sign(exp, usage, session)) ? usage : null;
 }
