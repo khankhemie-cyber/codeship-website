@@ -46,3 +46,9 @@ out/
 
 # Plaintext student workbooks: never commit (the repo is public)
 /scripts/workbooks/private/
+
+# Motion Lab runtime, copied from node_modules by scripts/copy-motionlab.mjs
+/public/motion-lab/vendor/
+
+# Plaintext Motion Lab game files: never commit (the repo is public)
+/scripts/motionlab/private/
