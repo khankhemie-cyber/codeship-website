@@ -9,7 +9,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type GameId = "rover" | "bot" | "studio" | "prompt" | "bus" | "port";
+export type GameId = "rover" | "bot" | "studio" | "prompt" | "bus" | "port" | "focus" | "snack" | "feed" | "budget" | "style";
 
 export interface Progress {
   /** A fun coder name the player picks (never a real name — we say so in the UI). */
@@ -42,6 +42,16 @@ export const BADGES: Badge[] = [
   { id: "perfectionist", emoji: "🌟", title: "Perfectionist", description: "Get 3 stars on every Rover mission." },
   { id: "fact-checker", emoji: "🕵️", title: "Fact Checker", description: "Catch Astro’s mistake in Prompt Pilot." },
   { id: "prompt-pilot", emoji: "🧑‍✈️", title: "Prompt Pilot", description: "Finish every Prompt Pilot mission." },
+  { id: "event-wirer", emoji: "⚡", title: "Event Wirer", description: "Wire a button to your own function in Focus Lab." },
+  { id: "focus-engineer", emoji: "⏰", title: "Focus Engineer", description: "Build every Focus Lab gadget." },
+  { id: "case-cracker", emoji: "🔍", title: "Case Cracker", description: "Pass the hidden mystery snacks in Snack Detective." },
+  { id: "snack-sleuth", emoji: "🕵️", title: "Snack Sleuth", description: "Solve every Snack Detective case." },
+  { id: "sharp-eye", emoji: "🧐", title: "Sharp Eye", description: "Judge every post right in a Fact or Fake feed." },
+  { id: "feed-checker", emoji: "📰", title: "Feed Checker", description: "Finish every Fact or Fake Feed level." },
+  { id: "goal-getter", emoji: "🎯", title: "Goal Getter", description: "Reach a savings goal in Budget Quest." },
+  { id: "budget-boss", emoji: "👑", title: "Budget Boss", description: "Finish every Budget Quest plan." },
+  { id: "list-maker", emoji: "📋", title: "List Maker", description: "Build your first list in Style Station." },
+  { id: "style-star", emoji: "🎨", title: "Style Star", description: "Style every Style Station poster." },
 ];
 
 export const RANKS = [

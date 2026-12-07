@@ -1,0 +1,23 @@
+# Ship It! Arcade text-coding games (Focus Lab, Snack Detective, Fact or Fake
+# Feed, Budget Quest, Style Station): every free and class level is won by its
+# reference solution at full stars, and every "fix the bug" level opens broken.
+name: Ship It Arcade
+
+on:
+  pull_request:
+  push:
+    branches: [claude/laughing-rubin-0j1pX]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Levels and engines
+        run: npm run test:arcade
