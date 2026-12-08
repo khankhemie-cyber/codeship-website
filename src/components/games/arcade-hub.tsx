@@ -10,6 +10,7 @@ import { PY_ROUNDS, RULE_CATALOG, TRAIN_ROUNDS } from "@/lib/games/bot";
 import { MISSIONS } from "@/lib/games/studio";
 import { PROMPT_CATALOG } from "@/lib/games/prompt";
 import { BUS_FREE_LEVELS, BUS_LEVEL_IDS } from "@/lib/games/bus/levels";
+import { BUDGET_CATALOG, FEED_CATALOG, FOCUS_CATALOG, SNACK_CATALOG, STYLE_CATALOG } from "@/lib/games/catalog";
 import { RewardLayer, XpMeter, useDevFact } from "./arcade-kit";
 import { FREE_LEVELS } from "./level-lock";
 import { ArcadeIntro, BRAND } from "./arcade-intro";
@@ -38,7 +39,7 @@ interface ArcadeGame {
   isNew?: boolean;
 }
 
-type Topic = "Blocks" | "JavaScript" | "AI" | "Python";
+type Topic = "Blocks" | "HTML & CSS" | "JavaScript" | "AI" | "Python";
 
 /** Grade chips, each in its CODEship level colour. */
 const GRADE_FILTERS: { label: string; range: [number, number]; color: string; ink: string }[] = [
@@ -47,8 +48,8 @@ const GRADE_FILTERS: { label: string; range: [number, number]; color: string; in
   { label: "Grades 4–5", range: [4, 5], color: BRAND.purple, ink: "#fff" },
   { label: "Grades 6–8", range: [6, 8], color: BRAND.navy, ink: "#fff" },
 ];
-const TOPICS: Topic[] = ["Blocks", "JavaScript", "AI", "Python"];
-const TOPIC_COLOR: Record<Topic, string> = { Blocks: BRAND.yellow, JavaScript: BRAND.purple, AI: BRAND.tealDark, Python: BRAND.navy };
+const TOPICS: Topic[] = ["Blocks", "HTML & CSS", "JavaScript", "AI", "Python"];
+const TOPIC_COLOR: Record<Topic, string> = { Blocks: BRAND.yellow, "HTML & CSS": BRAND.teal, JavaScript: BRAND.purple, AI: BRAND.tealDark, Python: BRAND.navy };
 
 const ARCADE_GAMES: ArcadeGame[] = [
   {
@@ -83,6 +84,86 @@ const ARCADE_GAMES: ArcadeGame[] = [
     gradeRange: [0, 1],
     topic: "Blocks",
     accent: BRAND.yellow,
+    isNew: true,
+  },
+  {
+    game: "focus",
+    title: "Focus Lab",
+    emoji: "⏰",
+    href: "/ship-it/focus-lab/",
+    grades: "Grades 4–5",
+    language: "JavaScript",
+    pitch: "Build focus timers and trackers for the launch crew. Wire buttons to your own variables and functions, then tap your gadget to test it.",
+    levels: FOCUS_CATALOG.map((l) => l.id),
+    teaches: ["Variables", "Functions", "Events", "Parameters", "Debugging"],
+    thumb: "/arcade/focus.jpg",
+    gradeRange: [4, 5],
+    topic: "JavaScript",
+    accent: BRAND.purple,
+    isNew: true,
+  },
+  {
+    game: "snack",
+    title: "Snack Detective",
+    emoji: "🕵️",
+    href: "/ship-it/snack-detective/",
+    grades: "Grades 4–5",
+    language: "JavaScript",
+    pitch: "Pack the crew’s launch snacks. Write if / else if / else rules that sort every snack, then crack the hidden mystery snacks.",
+    levels: SNACK_CATALOG.map((l) => l.id),
+    teaches: ["if / else", "else if", "&& and ||", "Functions", "Test cases"],
+    thumb: "/arcade/snack.jpg",
+    gradeRange: [4, 5],
+    topic: "JavaScript",
+    accent: BRAND.teal,
+    isNew: true,
+  },
+  {
+    game: "feed",
+    title: "Fact or Fake Feed",
+    emoji: "📰",
+    href: "/ship-it/fact-or-fake-feed/",
+    grades: "Grades 4–5",
+    language: "JavaScript + media literacy",
+    pitch: "Loop over a feed of space-news posts to flag warning signs like no source or SHOUTING headlines. Then be the judge: trust it, or check it first?",
+    levels: FEED_CATALOG.map((l) => l.id),
+    teaches: ["Arrays", "for loops", "Media literacy", "Counting", "Debugging"],
+    thumb: "/arcade/feed.jpg",
+    gradeRange: [4, 5],
+    topic: "JavaScript",
+    accent: BRAND.navy,
+    isNew: true,
+  },
+  {
+    game: "budget",
+    title: "Budget Quest",
+    emoji: "🎯",
+    href: "/ship-it/budget-quest/",
+    grades: "Grades 4–5",
+    language: "JavaScript + money smarts",
+    pitch: "Save up for a telescope and a rocket kit. Use loops and ifs to plan earning, saving and spending week by week, and watch your savings jar grow.",
+    levels: BUDGET_CATALOG.map((l) => l.id),
+    teaches: ["Loops", "Conditionals", "while loops", "Needs vs wants", "Saving"],
+    thumb: "/arcade/budget.jpg",
+    gradeRange: [4, 5],
+    topic: "JavaScript",
+    accent: BRAND.yellow,
+    isNew: true,
+  },
+  {
+    game: "style",
+    title: "Style Station",
+    emoji: "🎨",
+    href: "/ship-it/style-station/",
+    grades: "Grades 2–3",
+    language: "HTML & CSS · tap to code",
+    pitch: "Make the launch-day poster match the plan. Tap real CSS to change colours, sizes and borders, and build lists of crew and supplies.",
+    levels: STYLE_CATALOG.map((l) => l.id),
+    teaches: ["CSS colours", "font-size", "Lists", "Borders", "Debugging"],
+    thumb: "/arcade/style.jpg",
+    gradeRange: [2, 3],
+    topic: "HTML & CSS",
+    accent: BRAND.tealDark,
     isNew: true,
   },
   {

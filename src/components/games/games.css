@@ -107,6 +107,12 @@
 .arcade-light :is(.text-pink-300, .text-pink-400):not(:where(.keep-dark, .keep-dark *)) {
   color: #be185d !important;
 }
+.arcade-light :is(.text-rose-200, .text-rose-300, .text-pink-100):not(:where(.keep-dark, .keep-dark *)) {
+  color: #be123c !important;
+}
+.arcade-light .text-teal-300:not(:where(.keep-dark, .keep-dark *)) {
+  color: #0f6f7c !important;
+}
 .arcade-light .text-red-300:not(:where(.keep-dark, .keep-dark *)) {
   color: #b42318 !important;
 }
