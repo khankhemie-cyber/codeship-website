@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../launchpad/icons";
 import { readAutosave, writeAutosave } from "./autosave";
 import type { EditorApi } from "./PythonEditor";
 import { PythonRuntime, type RuntimeStatus } from "./runtime";
+import { PY_STARTERS } from "./starters";
 import { buildShareUrl, createShareLink, readSharedCode, SHARE_URL_LIMIT, TOO_BIG_MESSAGE } from "./share";
 
 /**
@@ -315,6 +316,17 @@ export default function PythonConsole() {
     showToast(`Opened ${file.name}`);
   };
 
+  /** A class starter from the Starters menu. It replaces the code, so ask first when there is work in the editor. */
+  const openStarter = (id: string) => {
+    const st = PY_STARTERS.find((x) => x.id === id);
+    if (!st) return;
+    const current = codeRef.current;
+    const isStarter = current === STARTER || PY_STARTERS.some((x) => x.code === current);
+    if (current.trim() && !isStarter && !window.confirm(`Open the starter "${st.title}"? It replaces the code in the editor. (Ctrl+Z undoes this.)`)) return;
+    editorApi.current?.replace(st.code);
+    showToast(`Opened ${st.file}: ${st.title}`);
+  };
+
   // Drag a .py file anywhere onto the page.
   const dragDepth = useRef(0);
   const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
@@ -431,6 +443,27 @@ export default function PythonConsole() {
         </p>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Starters"
+            data-testid="starters"
+            value=""
+            onChange={(e) => {
+              openStarter(e.target.value);
+              e.target.value = "";
+            }}
+            className={`h-10 rounded-lg border border-white/15 bg-[#012C61] px-2 text-sm font-semibold text-[#E8EEF7] ${focusRing}`}
+          >
+            <option value="">Starters</option>
+            {(["S1", "S2"] as const).map((sem) => (
+              <optgroup key={sem} label={sem === "S1" ? "Semester 1 · checker.py" : "Semester 2 · sorter.py"}>
+                {PY_STARTERS.filter((x) => x.semester === sem).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
           <ToolButton icon="folderOpen" label="Open .py file" short="Open" onClick={() => fileInputRef.current?.click()} iconOnlyOnPhone />
           <ToolButton icon="download" label="Download checker.py" short="Download" onClick={onDownload} iconOnlyOnPhone />
           <ToolButton icon="link" label="Share link" short="Share" onClick={onShare} />
