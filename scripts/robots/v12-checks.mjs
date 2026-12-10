@@ -3,7 +3,7 @@
 
 export function v12(t) {
   const { test, assert, runJs, missionById, MISSIONS, CLASS_SETS, blocksToJs, JS, checkMission } = t;
-  const run = (id, code) => { const m = missionById(id); const { trace, error } = runJs(code, m.world); assert(!error, `${id}: ${error}`); return { m, trace, r: checkMission(m, trace, (m.variants ?? []).map((v) => runJs(code, v.world))) }; };
+  const run = (id, code) => { const m = missionById(id); const { trace, error } = runJs(code, m.world); assert(!error, `${id}: ${error}`); return { m, trace, r: checkMission(m, trace, (m.variants ?? []).map((v) => runJs(code, v.world)), code) }; };
   const nope = (id, code, re) => { const { r } = run(id, code); assert(!r.ok && re.test(r.message), `${id}: expected a nudge ${re}, got ${r.ok ? "a pass" : r.message}`); };
 
   // ---------------------------------------------------------------- the class sets
@@ -31,6 +31,18 @@ export function v12(t) {
     "DS1-R5": "depot-fuel:core",
     "DS1-R6": "rocket-countdown:core rocket-log:levelup rocket-alert:boss",
     "DS2-R2": "pier-add:core snackbar-total:levelup picnic-share:boss",
+    "GS1-R1": "deck-read:core",
+    "GS1-R2": "wave-code-lock:core wave-sequence-lock:levelup wave-lockout:boss",
+    "GS1-R3": "dock-digit:core",
+    "GS1-R4": "hash-vault:core",
+    "GS1-R5": "practice-vault-1:core practice-vault-2:boss",
+    "GS1-R6": "fort-lockout:core treasure-vault:boss",
+    "GS2-R1": "qa-colour:core colour-readings:boss",
+    "GS2-R2": "warehouse-lookup:core nearest-average:levelup",
+    "GS2-R3": "market-two:core",
+    "GS2-R4": "loading-goto:core greenhouse-unknown:levelup",
+    "GS2-R5": "night-shift-1:core night-shift-2:levelup",
+    "GS2-R6": "fruit-factory:core",
     "DS2-R4": "measuring-tape:core measure-function:levelup measure-error:boss",
     "DS2-R5": "snack-cart-1:core snack-cart-2:levelup snack-cart-3:boss",
   };
@@ -130,5 +142,22 @@ export function v12(t) {
     nope("signal-loop", `function flash(c) { led(c); wait(0.5); led("off"); wait(0.2); } flash("red"); flash("green"); flash("blue");`, /three times/);
     nope("rocket-alert", `let t = 5; while (t > 0) { display(t); wait(1); t = t - 1; } launch(); backward(35);`, /3 notes/);
     nope("rocket-log", `let t = 5; while (t > 0) { display(t); wait(1); t = t - 1; } launch(); backward(35);`, /log line/);
+  });
+
+  test("Engineers v1.2: vaults, lockouts, colour readings and Night shift explain wrong answers", () => {
+    nope("wave-sequence-lock", `for (let i = 0; i < 3; i++) { wait(3); let a = 0; while (waved()) a++; wait(3); let b = 0; while (waved()) b++; if (a === 2 && b === 3) { unlock(); forward(98); } else if (a < 2) { display("Too few"); beep(); } else { display("Wrong"); beep(); } }`, /few|many/);
+    nope("wave-sequence-lock", `unlock(); forward(98);`, /too early/);
+    nope("wave-lockout", `let wrong = 0; while (true) { wait(3); let n = 0; while (waved()) n++; if (n === 3) { unlock(); forward(98); break; } else { beep(); wrong++; if (wrong >= 3) { display("Locked"); } } if (wrong > 8) break; }`, /lockout/);
+    nope("hash-vault", `let c = nextCode(); while (c !== "") { if (c === "11") { unlock(); forward(98); break; } beep(); c = nextCode(); }`, /secret code/);
+    nope("hash-vault", `function h(n) { return n * 5 + 2; } let c = nextCode(); while (c !== "") { if (h(Number(c)) > 0) { unlock(); forward(98); break; } c = nextCode(); }`, /wrong visitor/);
+    nope("practice-vault-1", `tryCode([3, 1, 4]);`, /lucky|still shut/);
+    nope("practice-vault-2", `let t = 0; for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (let c = 1; c <= 5; c++) { t++; if (tryCode([a, b, c])) { display(t); } }`, /no better|Display|random/);
+    nope("colour-readings", `forward(10); console.log(itemRgb());`, /of 5 readings/);
+    nope("nearest-average", `console.log(itemColour());`, /item_rgb|colour name/);
+    const m = missionById("night-shift-1");
+    const bright = run("night-shift-1", m.starter.js + "console.log(2);");
+    assert(!bright.r.ok || /right in the dim light/.test(bright.r.message), "night shift starter should run");
+    const stats = bright.trace.stats.rgbReads.filter((x) => x.item).length;
+    assert(stats === 4, `night shift starter read ${stats} items`);
   });
 }

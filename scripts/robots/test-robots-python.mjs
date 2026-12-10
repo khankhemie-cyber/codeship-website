@@ -226,5 +226,36 @@ test("python: colour() is noisy in a dim room, and only there", () => {
   assert(bright.every((c) => c === "red") && dim.some((c) => c !== "red"), `${new Set(dim)}`);
 });
 
+
+const pass = (id, code) => {
+  const m = missionById(id);
+  const { trace, error } = run(code, m.world);
+  assert(!error, `${id}: ${error}`);
+  const r = m.check(trace, m.world);
+  assert(r.ok, `${id}: ${r.message}`);
+};
+test("python v1.2: Engineers wave-sequence lock, Hash vault and Practice vault", () => {
+  pass("wave-sequence-lock", `ok = False\nfor attempt in range(3):\n    if ok:\n        break\n    wait(3)\n    a = 0\n    while waved():\n        a += 1\n    wait(3)\n    b = 0\n    while waved():\n        b += 1\n    if a == 2 and b == 3:\n        unlock()\n        forward(98)\n        ok = True\n    else:\n        display("Wrong")\n        beep()\n`);
+  pass("hash-vault", missionById("hash-vault").starter.py.replace("    # multiply by 5, then add 2\n    pass", "    return n * 5 + 2").replace("    # compare toy_hash(int(code)) with stored\n    code = next_code()", "    if toy_hash(int(code)) == stored:\n        unlock()\n        forward(98)\n        break\n    beep()\n    code = next_code()"));
+  pass("practice-vault-1", `tries = 0\ndone = False\nfor a in range(1, 6):\n    for b in range(1, 6):\n        for c in range(1, 6):\n            if not done:\n                tries += 1\n                if try_code([a, b, c]):\n                    done = True\n                    display(tries)\n`);
+});
+test("python v1.2: Engineers colour readings, Night shift and Nearest average (item_rgb gives a tuple)", () => {
+  const sorter = (id, tail) => missionById(id).starter.py + tail;
+  const LOOP = `for i in range(4):\n    go_to(41, ROWS[i])\n    face(180)\n    label = classify(item_rgb())\n    pick_up()\n    go_to(70, ROWS[i])\n    go_to(70, crate_y[label])\n    go_to(127, crate_y[label])\n    face(0)\n    drop()\n    go_to(100, crate_y[label])\n`;
+  pass("colour-readings", sorter("colour-readings", `for i in range(4):\n    go_to(41, ROWS[i])\n    face(180)\n    for k in range(5):\n        r, g, b = item_rgb()\n        record(names[i], str(r) + "," + str(g) + "," + str(b))\n`));
+  const CLASSIFY = missionById("night-shift-1").starter.py.split("right = 0")[0];
+  const nearest = missionById("nearest-average");
+  pass("nearest-average", nearest.starter.py + `averages = {}\nfor label, rgb in training:\n    if label not in averages:\n        averages[label] = [0, 0, 0, 0]\n    for i in range(3):\n        averages[label][i] += rgb[i]\n    averages[label][3] += 1\ndef classify(rgb):\n    best, best_d = "", 1e9\n    for label, a in averages.items():\n        d = sum((rgb[i] - a[i] / a[3]) ** 2 for i in range(3))\n        if d < best_d:\n            best_d, best = d, label\n    return best\n` + LOOP);
+  const night = missionById("night-shift-1");
+  const r1 = run(night.starter.py + "print(2)\n", night.world);
+  assert(!r1.error, r1.error);
+  assert(CLASSIFY.length > 100, "night shift starter should hold the classifier");
+  const bright = r1.trace.stats.rgbReads.filter((x) => x.item).length;
+  assert(bright === 4, `read ${bright} items`);
+});
+test("python: drive_for(seconds) and try_code are in Python", () => {
+  pass("snack-cart-1", `speed = 20\nseconds = 3\nprint(speed * seconds)\ndrive_for(seconds)\n`);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

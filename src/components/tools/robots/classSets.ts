@@ -81,19 +81,19 @@ export const CLASS_SETS: ClassSet[] = [
   set("Developers", "S2", 5, "Snack cart", [core("snack-cart-1"), up("snack-cart-2"), boss("snack-cart-3")]),
   set("Developers", "S2", 6, "How far off?", [core("beach-toss")], ["cove-halfway"]),
   // ---- Engineers S1 · Password Strength Checker
-  set("Engineers", "S1", 1, "Functions and driving", [core("deck-read"), up("cave-length"), boss("dock-digit")]),
-  set("Engineers", "S1", 2, "Wave lock", [core("dock-digit"), up("wave-code-lock")]),
-  set("Engineers", "S1", 3, "check_code()", [core("beach-strong"), boss("fort-lockout")]),
-  set("Engineers", "S1", 4, "Button passcode"),
-  set("Engineers", "S1", 5, "Break the lock"),
-  set("Engineers", "S1", 6, "Lockout and hashing", [core("fort-lockout"), up("treasure-vault")]),
+  set("Engineers", "S1", 1, "The first passcode", [core("deck-read")]),
+  set("Engineers", "S1", 2, "Wave lock", [core("wave-code-lock"), up("wave-sequence-lock"), boss("wave-lockout")], ["cave-length"]),
+  set("Engineers", "S1", 3, "Strength meter", [core("dock-digit")], ["beach-strong"]),
+  set("Engineers", "S1", 4, "Hash vault", [core("hash-vault")]),
+  set("Engineers", "S1", 5, "Practice vault", [core("practice-vault-1"), boss("practice-vault-2")]),
+  set("Engineers", "S1", 6, "Lockout and attack logs", [core("fort-lockout"), boss("treasure-vault")]),
   // ---- Engineers S2 · Smart Sorting AI
-  set("Engineers", "S2", 1, "Readings are data", [core("qa-colour")]),
-  set("Engineers", "S2", 2, "Rule-based classifier", [core("warehouse-lookup"), up("greenhouse-unknown"), boss("market-two")]),
+  set("Engineers", "S2", 1, "Readings are data", [core("qa-colour"), boss("colour-readings")]),
+  set("Engineers", "S2", 2, "Nearest average", [core("warehouse-lookup"), up("nearest-average")]),
   set("Engineers", "S2", 3, "Test ten, count right and wrong", [core("market-two")]),
-  set("Engineers", "S2", 4, "Sort by class", [core("loading-goto"), up("fruit-factory")]),
-  set("Engineers", "S2", 5, "Dim the lights"),
-  set("Engineers", "S2", 6, "Rebalance and retest"),
+  set("Engineers", "S2", 4, "Sort by class", [core("loading-goto"), up("greenhouse-unknown")]),
+  set("Engineers", "S2", 5, "Night shift", [core("night-shift-1"), up("night-shift-2")]),
+  set("Engineers", "S2", 6, "Fruit packing factory", [core("fruit-factory")]),
 ];
 
 /** Fills in each mission's lab, class number and tier from the first set it appears in. */

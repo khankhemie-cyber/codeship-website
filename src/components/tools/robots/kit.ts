@@ -119,6 +119,11 @@ export type Mission = {
    */
   variants?: { label: string; world: World }[];
   /**
+   * A rule about the program text itself ("don't type the secret code into
+   * your program"). Returns a kind nudge when it is broken, else null.
+   */
+  codeRule?: (program: string) => string | null;
+  /**
    * A bonus mission that goes with lab `lab` (it doesn't take a class of its
    * own, so the other labs keep their numbers).
    */

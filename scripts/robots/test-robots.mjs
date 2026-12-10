@@ -87,7 +87,7 @@ for (const m of MISSIONS) {
     assert(!error, `error: ${error}`);
     // Missions with other mats (variants) must pass on every one of them.
     const extras = (m.variants ?? []).map((v) => runJs(JS[m.id], v.world));
-    const r = checkMission(m, trace, extras);
+    const r = checkMission(m, trace, extras, JS[m.id]);
     const f = trace.frames.at(-1);
     assert(r.ok, `${r.message} (robot at ${f.x},${f.y} h${f.heading}, dist ${f.sensors.distance}, drove ${trace.stats.distance.toFixed(1)})`);
   });
@@ -348,10 +348,10 @@ test("pictures: wave, pick up, object colour and repeat-until each have a differ
 
 test("Wave-code lock: the Level up of Engineers S1 Robot Lab 2 (class 3)", () => {
   const s1 = MISSIONS.filter((m) => m.program === "Engineers" && m.semester === "S1");
-  // Class sets (v1.2): GS1-R2 is Strength meter (Core) then the Wave-code lock (Level up).
+  // Class sets (v1.2 packs): GS1-R2 is the Wave-code lock (Core), Wave-sequence lock and Wave lockout.
   const inSet = CLASS_SETS.find((x) => x.id === "GS1-R2");
-  assert(inSet.members.map((x) => `${x.id}:${x.tier}`).join(" ") === "dock-digit:core wave-code-lock:levelup", JSON.stringify(inSet.members));
-  assert(missionById("wave-code-lock").lab === 2 && missionById("wave-code-lock").classNo === 3 && s1.length === 7, s1.map((m) => m.id + ":" + m.lab).join(" "));
+  assert(inSet.members.map((x) => `${x.id}:${x.tier}`).join(" ") === "wave-code-lock:core wave-sequence-lock:levelup wave-lockout:boss", JSON.stringify(inSet.members));
+  assert(missionById("wave-code-lock").lab === 2 && missionById("wave-code-lock").classNo === 3 && s1.length === 12, s1.map((m) => m.id + ":" + m.lab).join(" "));
   assert(missionById("wave-code-lock").title === "Wave-code lock", "title");
 });
 test("Wave-code lock: solved with blocks alone (nested if/else on waved(), unlock block)", () => {

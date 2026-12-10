@@ -621,6 +621,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const pyReady = useRef(false);
   /** Runs on the mission's other mats (Mission.variants), kept for the check. */
   const extras = useRef<{ trace: Trace; error: string | null }[]>([]);
+  const ranProgram = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
   const theme = saved.theme;
   const dark = theme === "dark";
@@ -746,6 +747,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
       setError('Snap blocks under "when Run is pressed". Only blocks joined to it will run.');
       return;
     }
+    ranProgram.current = program;
     const id = ++runId.current;
     setError(null);
     setResult(null);
@@ -786,7 +788,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
     setStatus("done");
     setTrace((tr) => {
       if (tr) {
-        const r = checkMission(mission, tr, extras.current);
+        const r = checkMission(mission, tr, extras.current, ranProgram.current);
         if (mission.id !== "sandbox") {
           setResult(r);
           if (r.ok) {

@@ -107,6 +107,57 @@ export const LAB_JS = {
   "snack-cart-1": `let speed = 20; let seconds = 3; console.log(speed * seconds); driveFor(seconds);`,
   "snack-cart-2": `let far = 70; let speed = 20; driveFor(far / speed);`,
   "snack-cart-3": `driveFor(2); wait(1); driveFor(2.5);`,
+  "wave-sequence-lock": `let ok = false;
+for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+  wait(3); let a = 0; while (waved()) a++;
+  wait(3); let b = 0; while (waved()) b++;
+  if (a === 2 && b === 3) { unlock(); forward(98); ok = true; } else { display("Wrong"); beep(); }
+}`,
+  "wave-lockout": `let wrong = 0;
+while (wrong < 3) {
+  wait(3); let n = 0; while (waved()) n++;
+  if (n === 3) { unlock(); forward(98); break; } else { beep(); wrong++; }
+}
+if (wrong >= 3) {
+  display("Locked"); wait(10);
+  while (waved()) { }
+  wait(3); let n = 0; while (waved()) n++;
+  if (n === 3) { unlock(); forward(98); }
+}`,
+  "hash-vault": `function toyHash(n) { return n * 5 + 2; }
+const stored = 57;
+let code = nextCode();
+while (code !== "") { if (toyHash(Number(code)) === stored) { unlock(); forward(98); break; } else { beep(); } code = nextCode(); }`,
+  "practice-vault-1": `let tries = 0; let done = false;
+for (let a = 1; a <= 5 && !done; a++) for (let b = 1; b <= 5 && !done; b++) for (let c = 1; c <= 5 && !done; c++) {
+  tries++; if (tryCode([a, b, c])) { done = true; display(tries); }
+}`,
+  "practice-vault-2": `const popular = [[1, 2, 3], [5, 5, 5], [4, 2, 1], [2, 2, 2], [3, 3, 3]];
+let tries = 0; let done = false;
+for (const code of popular) { tries++; if (tryCode(code)) { done = true; display(tries); break; } }
+for (let a = 1; a <= 5 && !done; a++) for (let b = 1; b <= 5 && !done; b++) for (let c = 1; c <= 5 && !done; c++) { tries++; if (tryCode([a, b, c])) { done = true; display(tries); } }`,
+  "colour-readings": `${GO_TO(70, 50, 180)}
+const names = ["blue paper", "green glass", "yellow plastic", "grey metal"]; const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); for (let k = 0; k < 5; k++) { const rgb = itemRgb(); record(names[i], rgb.join(",")); } }`,
+  "nearest-average": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [226, 205, 60], glass: [48, 152, 92], paper: [40, 72, 185], metal: [128, 128, 130] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 };
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }`,
+  "night-shift-1": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [226, 205, 60], glass: [48, 152, 92], paper: [40, 72, 185], metal: [128, 128, 130] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 }; const truth = ["paper", "glass", "plastic", "metal"];
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86]; let right = 0;
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); if (label === truth[i]) right++; pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }
+console.log(right);`,
+  "night-shift-2": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [68, 62, 18], glass: [14, 46, 28], paper: [12, 22, 55], metal: [38, 38, 39] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 };
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }`,
   "bridge-signal": `function flash(colour) { led(colour); wait(0.5); led("off"); wait(0.2); } flash("red"); flash("green"); flash("blue");`,
   "depot-fuel": `function fuelFor(cm) { return cm * 2; } display(fuelFor(40)); forward(40);`,
   "boardwalk-toss": `toss(50);`,

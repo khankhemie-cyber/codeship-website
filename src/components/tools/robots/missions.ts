@@ -989,8 +989,12 @@ export function missionById(id: string | null | undefined): Mission {
  * program must also pass (Mission.variants). `extras` are the runs on those
  * mats, in order. Used by the page and the tests.
  */
-export function checkMission(mission: Mission, trace: Trace, extras: { trace: Trace; error?: string | null }[] = []): GoalResult {
+export function checkMission(mission: Mission, trace: Trace, extras: { trace: Trace; error?: string | null }[] = [], program?: string): GoalResult {
   const first = mission.check(trace, mission.world);
+  if (program !== undefined && mission.codeRule) {
+    const nudge = mission.codeRule(program);
+    if (nudge) return notYet(nudge);
+  }
   if (!first.ok || !mission.variants?.length) return first;
   for (let i = 0; i < mission.variants.length; i++) {
     const v = mission.variants[i];

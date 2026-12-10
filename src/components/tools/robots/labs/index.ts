@@ -16,4 +16,7 @@ export const BUILDER_LABS = [...BUILDER_BASE, ...BUILDER_V12];
 import { DEVELOPER_LABS as DEVELOPER_BASE } from "./developers";
 import { DEVELOPER_V12 } from "./developers12";
 export const DEVELOPER_LABS = [...DEVELOPER_BASE, ...DEVELOPER_V12];
-export { ENGINEER_LABS, WAVE_ROUNDS } from "./engineers";
+import { ENGINEER_LABS as ENGINEER_BASE, WAVE_ROUNDS } from "./engineers";
+import { ENGINEER_V12 } from "./engineers12";
+export const ENGINEER_LABS = [...ENGINEER_BASE, ...ENGINEER_V12];
+export { WAVE_ROUNDS };
