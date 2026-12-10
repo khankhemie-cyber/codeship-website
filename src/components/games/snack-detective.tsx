@@ -86,7 +86,7 @@ function CaseCard({ c, check, revealed, n, fn }: { c: SnackCase; check: CaseChec
   return (
     <li
       className={`relative min-w-0 rounded-2xl border-2 bg-gradient-to-br from-[#262a48] to-[#1c1f35] p-3 ${tone}`}
-      aria-label={hidden ? `Mystery snack ${n}, hidden until you run your code` : `${c.snack.name}${c.crew ? ` for ${c.crew}` : ""}: expected ${formatAnswer(c.expect)}, ${status}`}
+      aria-label={hidden ? `Mystery snack ${n}, hidden until you run your code` : `${c.snack?.name ?? c.label}${c.crew ? ` for ${c.crew}` : ""}: expected ${formatAnswer(c.expect)}, ${status}`}
     >
       {hidden ? (
         <div className="flex items-center gap-3">
@@ -101,17 +101,18 @@ function CaseCard({ c, check, revealed, n, fn }: { c: SnackCase; check: CaseChec
       ) : (
         <>
           <div className="flex items-start gap-3">
-            <SnackPic e={c.snack.emoji} size={40} />
+            <SnackPic e={c.snack?.emoji ?? "🔢"} size={40} />
             <div className="min-w-0 flex-1">
               {c.hidden ? <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-pink-300">Mystery snack {n}</p> : null}
-              <p className="truncate font-bold text-white">{c.snack.name}</p>
+              {c.bonus ? <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-300">Bonus (no star)</p> : null}
+              <p className="truncate font-bold text-white">{c.snack?.name ?? c.label}</p>
               <p className="truncate font-mono text-[11px] text-white/50">
-                {callName}(snack{c.crew ? `, "${c.crew}"` : ""})
+                {c.args ? `${callName}(${c.args.map((a) => JSON.stringify(a)).join(", ")})` : `${callName}(snack${c.crew ? `, "${c.crew}"` : ""})`}
               </p>
             </div>
             {check ? <Art e={check.pass ? "✅" : "❌"} size={22} /> : null}
           </div>
-          <SnackFacts snack={c.snack} />
+          {c.snack ? <SnackFacts snack={c.snack} /> : null}
           <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
             <p className="min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-white/40">Case file says</span>
@@ -175,7 +176,7 @@ function LevelSelect({
         {SNACK_CATALOG.map((l, i) => {
           const stars = starsFor(p, "snack", l.id);
           const paid = isPaid(i);
-          const locked = paid || (!unlockAll && i > 0 && starsFor(p, "snack", SNACK_CATALOG[i - 1].id) === 0);
+          const locked = paid || (!unlockAll && !l.open && i > 0 && starsFor(p, "snack", SNACK_CATALOG[i - 1].id) === 0);
           return (
             <li key={l.id}>
               <motion.button
@@ -261,7 +262,8 @@ function Play({ index, level, onBack, onNext }: { index: number; level: SnackLev
   }, [code, storeKey]);
 
   const lines = countLines(code);
-  const visible = level.cases.filter((c) => !c.hidden);
+  const visible = level.cases.filter((c) => !c.hidden && !c.bonus);
+  const bonus = level.cases.filter((c) => c.bonus);
   const mystery = level.cases.filter((c) => c.hidden);
   const checkFor = (c: SnackCase) => (score ? score.checks[level.cases.indexOf(c)] : null);
   const visibleSolved = score ? score.checks.filter((c) => !c.hidden && c.pass).length : 0;
@@ -293,7 +295,7 @@ function Play({ index, level, onBack, onNext }: { index: number; level: SnackLev
         .slice(0, 3)
         .forEach((c) => out.push(`${c.hidden ? "🔍" : "📋"} ${c.note}`));
       out.push(
-        `${s.visiblePass ? "✅" : "📋"} Case files: ${s.checks.filter((c) => !c.hidden && c.pass).length}/${visible.length} · 🔍 Mystery snacks: ${s.checks.filter((c) => c.hidden && c.pass).length}/${mystery.length}`
+        `${s.visiblePass ? "✅" : "📋"} Case files: ${s.checks.filter((c) => !c.hidden && !c.bonus && c.pass).length}/${visible.length} · 🔍 Mystery snacks: ${s.checks.filter((c) => c.hidden && c.pass).length}/${mystery.length}`
       );
     }
     setLog(out);
@@ -440,6 +442,16 @@ function Play({ index, level, onBack, onNext }: { index: number; level: SnackLev
               ))}
             </ul>
           </div>
+          {bonus.length ? (
+            <div>
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-300/80">Bonus case</h3>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {bonus.map((c, i) => (
+                  <CaseCard key={`b${i}`} c={c} check={checkFor(c)} revealed n={i + 1} fn={level.fn} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-pink-300/80">Mystery snacks</h3>
             <ul className="grid gap-3 sm:grid-cols-2">

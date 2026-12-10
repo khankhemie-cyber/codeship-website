@@ -25,19 +25,20 @@ const play = (level, code) => {
   return { run, score: scoreSnack(l, run, code) };
 };
 
-test("10 levels, 5 free, catalog matches the real levels in order", () => {
-  eq(LEVELS.length, 10, "levels");
+test("17 levels (10 snack levels and the 7 Serving Maths levels), 5 free, catalog matches the real levels in order", () => {
+  eq(LEVELS.length, 17, "levels");
   eq(SNACK_FREE_LEVELS.length, FREE_LEVELS, "free levels");
   eq(LEVELS.map((l) => [l.id, l.title, l.concept]), SNACK_CATALOG.map((c) => [c.id, c.title, c.concept]), "catalog");
-  eq(new Set(LEVELS.map((l) => l.id)).size, 10, "unique ids");
+  eq(new Set(LEVELS.map((l) => l.id)).size, 17, "unique ids");
 });
 
 test("level data is plain JSON and every level has visible and mystery cases", () => {
   for (const l of LEVELS) {
     eq(JSON.parse(JSON.stringify(l)), l, `${l.id} survives JSON`);
     const hidden = l.cases.filter((c) => c.hidden).length;
-    const visible = l.cases.length - hidden;
-    assert(visible >= 5 && visible <= 8, `${l.id}: ${visible} visible cases`);
+    const visible = l.cases.filter((c) => !c.hidden && !c.bonus).length;
+    const serving = SNACK_CATALOG.find((c) => c.id === l.id)?.open;
+    assert(serving ? visible >= 3 && visible <= 6 : visible >= 5 && visible <= 8, `${l.id}: ${visible} visible cases`);
     assert(hidden >= 2 && hidden <= 4, `${l.id}: ${hidden} mystery snacks`);
     assert(l.mission && l.lesson && l.example && l.hint && l.tools.length, `${l.id}: missing text`);
   }
@@ -114,6 +115,50 @@ test("the runner still works after toString() (how runInWorker ships it)", () =>
   const l = LEVELS[0];
   const run = shipped(payloadFor(l, guardLoops(SNACK_SOLUTIONS[l.id])));
   eq(scoreSnack(l, run, SNACK_SOLUTIONS[l.id]).stars, 3, "stars");
+});
+
+const SERVING = ["per-serving", "bracket-trap", "typed-input", "fair-shares", "average-score", "delivery-time", "how-far-off"];
+test("Serving Maths: 7 levels open without finishing the one before, each with two mystery cases", () => {
+  eq(SNACK_CATALOG.filter((c) => c.open).map((c) => c.id), SERVING, "open levels");
+  for (const id of SERVING) {
+    const l = LEVELS.find((x) => x.id === id);
+    assert(l.cases.every((c) => Array.isArray(c.args)), `${id}: number cases take args`);
+    assert(l.cases.filter((c) => c.hidden).length >= 2, `${id}: two hidden cases`);
+  }
+});
+test("Serving Maths: the bonus case shows but does not cost or earn a star", () => {
+  for (const id of ["per-serving", "typed-input", "fair-shares", "average-score", "delivery-time", "how-far-off"]) {
+    const l = LEVELS.find((x) => x.id === id);
+    assert(l.cases.some((c) => c.bonus), `${id}: has a bonus`);
+  }
+  const l = LEVELS.find((x) => x.id === "average-score");
+  const { score } = play(l, `function average(a, b, c) {\n  return (a + b + c) / 3;\n}`);
+  eq(score.checks.filter((c) => !c.pass).map((c) => c.bonus), [true], "only the bonus fails");
+  eq(score.stars, 3, "no bonus, still 3 stars");
+});
+test("Serving Maths: hard-coding the shown answers misses the mystery cases", () => {
+  const l = LEVELS.find((x) => x.id === "per-serving");
+  const { score } = play(l, `function servingTotal(per, servings) {\n  if (per === 90) { return 270; }\n  if (per === 40) { return 0; }\n  return 500;\n}`);
+  assert(score.visiblePass && !score.hiddenPass, "should pass shown cases only");
+  eq(score.stars, 1, "stars");
+});
+test("Serving Maths: each starter bug is caught (brackets, text + number, wrong way round, no Number)", () => {
+  const bad = {
+    "bracket-trap": `function groupTotal(packs, loose, per) {\n  return packs + loose * per;\n}`,
+    "typed-input": `function orderTotal(typed, per) {\n  return typed + per;\n}`,
+    "delivery-time": `function deliveryTime(distance, speed) {\n  return speed / distance;\n}`,
+    "how-far-off": `function error(measured, predicted) {\n  return predicted - measured;\n}\nfunction averageError(e1, e2, e3) {\n  return (e1 + e2 + e3) / 3;\n}`,
+    "average-score": `function average(a, b, c) {\n  return a + b + c / 3;\n}`,
+  };
+  for (const [id, code] of Object.entries(bad)) {
+    const l = LEVELS.find((x) => x.id === id);
+    const { score } = play(l, code);
+    assert(score.stars === 0, `${id} bug earned ${score.stars} stars`);
+  }
+  const l = LEVELS.find((x) => x.id === "fair-shares");
+  const { score } = play(l, `function eachShare(snacks, friends) {\n  return snacks / friends;\n}\nfunction leftover(snacks, friends) {\n  return snacks % friends;\n}`);
+  assert(score.checks.some((c) => !c.pass && /return/.test(c.note ?? "") || !c.pass), "decimals are not whole snacks");
+  eq(score.stars, 0, "stars");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

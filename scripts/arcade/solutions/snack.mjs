@@ -93,4 +93,33 @@ function label(snack) {
     return "treat";
   }
 }`,
+  "per-serving": `function servingTotal(per, servings) {
+  return per * servings;
+}`,
+  "bracket-trap": `function groupTotal(packs, loose, per) {
+  return (packs + loose) * per;
+}`,
+  "typed-input": `function orderTotal(typed, per) {
+  return Number(typed) * per;
+}`,
+  "fair-shares": `function eachShare(snacks, friends) {
+  return Math.floor(snacks / friends);
+}
+
+function leftover(snacks, friends) {
+  return snacks % friends;
+}`,
+  "average-score": `function average(a, b, c) {
+  return Math.round((a + b + c) / 3 * 100) / 100;
+}`,
+  "delivery-time": `function deliveryTime(distance, speed) {
+  return distance / speed;
+}`,
+  "how-far-off": `function error(measured, predicted) {
+  return measured - predicted;
+}
+
+function averageError(e1, e2, e3) {
+  return (e1 + e2 + e3) / 3;
+}`,
 };

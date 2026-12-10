@@ -13,6 +13,8 @@ export interface CatalogEntry {
   id: string;
   title: string;
   concept: string;
+  /** A level that is open as soon as the class password is in (no need to finish the one before). */
+  open?: boolean;
 }
 
 /** Focus Lab — Developers (Grades 4–5), Semester 1: variables, functions, events. */
@@ -41,6 +43,14 @@ export const SNACK_CATALOG: CatalogEntry[] = [
   { id: "order-matters", title: "Order Matters", concept: "Debugging else if" },
   { id: "allergy-alert", title: "Allergy Alert", concept: "Nested ifs" },
   { id: "crew-menu", title: "Crew Menu Report", concept: "Combining rules" },
+  // "Serving Maths" (Developers Semester 2): numbers in, numbers out.
+  { id: "per-serving", title: "Per Serving", concept: "Multiply: *", open: true },
+  { id: "bracket-trap", title: "Bracket Trap", concept: "Brackets ( )", open: true },
+  { id: "typed-input", title: "Typed Input", concept: "Number()", open: true },
+  { id: "fair-shares", title: "Fair Shares", concept: "/ and %", open: true },
+  { id: "average-score", title: "Average Score", concept: "Mean with brackets", open: true },
+  { id: "delivery-time", title: "Delivery Time", concept: "time = distance / speed", open: true },
+  { id: "how-far-off", title: "How Far Off?", concept: "Error and average error", open: true },
 ];
 
 /** Fact or Fake Feed — Developers (Grades 4–5), Semester 3: arrays, loops, media literacy. */
