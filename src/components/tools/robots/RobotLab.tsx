@@ -9,6 +9,7 @@ import Stage, { FLOOR } from "./Stage";
 import type { Frame, SoundEvent, Trace } from "./sim";
 import { Sim } from "./sim";
 import { Icon } from "../launchpad/icons";
+import { CLINIC_OFF, CLINIC_SETTINGS, readClinicProfile, writeClinicProfile, type ClinicProfile } from "@/lib/clinicProfile";
 import { deflateRaw, fromBase64Url, inflateRaw, toBase64Url } from "../shared/linkCodec";
 
 const RobotBlocksEditor = dynamic(() => import("./RobotBlocksEditor"), { ssr: false, loading: () => <div className="h-full bg-white" /> });
@@ -106,6 +107,8 @@ const iconBtn = `inline-flex h-9 w-9 items-center justify-center rounded-lg bord
 // ---------------------------------------------------------------- sound
 
 let audio: AudioContext | null = null;
+/** Clinic profile "sound off": nothing plays. */
+let soundOff = false;
 const NOTE_HZ: Record<string, number> = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, C2: 1046.5 };
 function tone(ac: AudioContext, at: number, freq: number, dur: number, type: OscillatorType, vol: number, glideTo?: number) {
   const o = ac.createOscillator();
@@ -132,6 +135,7 @@ function noise(ac: AudioContext, at: number, dur: number, vol: number) {
   src.start(at);
 }
 function sound(kind: SoundEvent["kind"] | "win", note?: string) {
+  if (soundOff) return;
   try {
     audio ??= new AudioContext();
     const ac = audio;
@@ -229,13 +233,15 @@ type PlayerProps = {
   playKey: number;
   speed: number;
   setSpeed: (n: number) => void;
+  /** Clinic profile "slower pace": half speed is offered. */
+  slow?: boolean;
   result: GoalResult | null;
   onEnd: () => void;
   onNext: () => void;
   onDismiss: () => void;
 };
 
-function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNext, onDismiss }: PlayerProps) {
+function Player({ mission, trace, playKey, speed, setSpeed, slow, result, onEnd, onNext, onDismiss }: PlayerProps) {
   const idle = useMemo(() => new Sim(mission.world).frames[0], [mission]);
   const [t, setT] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -367,7 +373,7 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
           {t.toFixed(1)} / {end.toFixed(1)}s
         </span>
         <div className="flex shrink-0 rounded-lg border border-[var(--rl-border)] p-0.5" role="group" aria-label="Speed">
-          {[1, 2, 4].map((s) => (
+          {(slow ? [0.5, 1, 2] : [1, 2, 4]).map((s) => (
             <button key={s} onClick={() => setSpeed(s)} aria-pressed={speed === s} className={`rounded-md px-2 py-0.5 text-xs font-bold ${speed === s ? "bg-[#D58401] text-[#001532]" : "text-[var(--rl-muted)] hover:text-[var(--rl-text)]"}`}>
               {s}×
             </button>
@@ -610,6 +616,8 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const [result, setResult] = useState<GoalResult | null>(null);
   const [playKey, setPlayKey] = useState(0);
   const [speed, setSpeed] = useState(1);
+  const [clinic, setClinic] = useState<ClinicProfile>(CLINIC_OFF);
+  const [clinicOpen, setClinicOpen] = useState(false);
   const [tab, setTab] = useState<"hint" | "console" | "data" | "reference">("hint");
   const [showJs, setShowJs] = useState(false);
   const [notice, setNotice] = useState("");
@@ -624,6 +632,22 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const ranProgram = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
   const theme = saved.theme;
+  soundOff = clinic.soundOff;
+  const labelMode: LabelMode = clinic.picturesOnly ? "icons" : saved.labels;
+  const visibleLangs = clinic.noTyping ? LANGS.filter((l) => l.id === "blocks") : LANGS;
+  // Clinic profile: read once on this device, and apply the pace and Blocks view.
+  useEffect(() => {
+    const p = readClinicProfile();
+    setClinic(p);
+    if (p.slowerPace) setSpeed(0.5);
+  }, []);
+  const changeClinic = (patch: Partial<ClinicProfile>) => {
+    const next = { ...clinic, ...patch };
+    setClinic(next);
+    writeClinicProfile(next);
+    if (patch.slowerPace !== undefined) setSpeed(next.slowerPace ? 0.5 : 1);
+    if (patch.noTyping && lang !== "blocks") open(mission, "blocks", saved);
+  };
   const dark = theme === "dark";
 
   const update = useCallback((patch: Partial<Saved>) => {
@@ -901,6 +925,26 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
           <button onClick={() => fileInput.current?.click()} className={iconBtn} aria-label="Open a file" title="Open a file">
             <Icon name="folderOpen" />
           </button>
+          <div className="relative">
+            <button onClick={() => setClinicOpen((v) => !v)} aria-expanded={clinicOpen} data-testid="clinic-button" className={pillBtn} title="Clinic profile: settings for this device">
+              <Icon name="check" /> <span className="sm:inline">Clinic</span>
+            </button>
+            {clinicOpen && (
+              <div role="group" aria-label="Clinic profile" data-testid="clinic-panel" className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-panel)] p-3 text-sm shadow-xl">
+                <p className="mb-2 font-extrabold">Clinic profile</p>
+                {CLINIC_SETTINGS.map((c) => (
+                  <label key={c.key} className="mb-2 flex items-start gap-2">
+                    <input type="checkbox" checked={clinic[c.key]} onChange={(e) => changeClinic({ [c.key]: e.target.checked })} data-testid={`clinic-${c.key}`} className="mt-1 h-4 w-4" />
+                    <span>
+                      <span className="font-bold">{c.label}</span>
+                      <span className="block text-xs text-[var(--rl-muted)]">{c.help}</span>
+                    </span>
+                  </label>
+                ))}
+                <p className="text-xs text-[var(--rl-muted)]">Saved on this device only.</p>
+              </div>
+            )}
+          </div>
           <button onClick={() => update({ theme: dark ? "light" : "dark" })} className={iconBtn} aria-label={dark ? "Light theme" : "Dark theme"} title={dark ? "Light theme" : "Dark theme"}>
             <Icon name={dark ? "sun" : "moon"} />
           </button>
@@ -931,7 +975,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
         <section aria-label="Program" className="flex h-[62vh] min-h-[340px] flex-col border-[var(--rl-border)] md:h-auto md:min-h-0 md:border-r">
           <div className="flex items-center gap-2 border-b border-[var(--rl-border)] bg-[var(--rl-panel)] pr-3">
             <div role="tablist" aria-label="Coding language" className="flex">
-              {LANGS.map((l) => (
+              {visibleLangs.map((l) => (
                 <button
                   key={l.id}
                   role="tab"
@@ -968,9 +1012,10 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
               <label className={`${mission.blocksStarter !== undefined ? "" : "ml-auto "}flex items-center gap-1.5 text-xs font-semibold text-[var(--rl-muted)]`} title="Block labels (for the adult): pictures only hides the words on every block">
                 <span className="hidden lg:inline">Labels</span>
                 <select
-                  value={saved.labels}
+                  value={labelMode}
                   onChange={(e) => update({ labels: e.target.value === "icons" ? "icons" : "words" })}
                   data-testid="robot-labels"
+                  disabled={clinic.picturesOnly}
                   aria-label="Block labels"
                   className={`rounded-md border border-[var(--rl-border)] bg-[var(--rl-editor)] px-1.5 py-1 text-xs text-[var(--rl-text)] ${focusRing}`}
                 >
@@ -983,7 +1028,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
           </div>
           <div className="min-h-0 flex-1">
             {lang === "blocks" ? (
-              <RobotBlocksEditor value={blocks} docKey={`${docKey}:${theme}:${saved.labels}`} dark={dark} mode={saved.labels} onChange={saveBlocks} />
+              <RobotBlocksEditor value={blocks} docKey={`${docKey}:${theme}:${labelMode}`} dark={dark} mode={labelMode} onChange={saveBlocks} />
             ) : (
               <RobotCodeEditor lang={lang} value={code} docKey={`${docKey}:${theme}`} dark={dark} onChange={saveCode} onRun={run} />
             )}
@@ -1054,7 +1099,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
           )}
           {trace?.stoppedReason && status === "done" && <p className="rounded-xl bg-[var(--rl-surface)] px-3 py-2 text-sm text-[var(--rl-muted)] ring-1 ring-[var(--rl-border)]">{trace.stoppedReason}</p>}
 
-          <Player mission={mission} trace={trace} playKey={playKey} speed={speed} setSpeed={setSpeed} result={result} onEnd={onEnd} onNext={nextMission} onDismiss={() => setResult(null)} />
+          <Player mission={mission} trace={trace} playKey={playKey} speed={speed} setSpeed={setSpeed} slow={clinic.slowerPace} result={result} onEnd={onEnd} onNext={nextMission} onDismiss={() => setResult(null)} />
 
           <div className="overflow-hidden rounded-2xl border border-[var(--rl-border)] bg-[var(--rl-surface)]">
             <div role="tablist" className="flex overflow-x-auto border-b border-[var(--rl-border)] text-sm">
