@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Icon } from "../launchpad/icons";
+import { HTML_STARTERS } from "./starters";
 import {
   CARD_HELP,
   CARD_LABELS,
@@ -168,6 +169,7 @@ export default function HtmlBlocksApp() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [message, setMessage] = useState("");
+  const [starterId, setStarterId] = useState("");
   const [savedAt, setSavedAt] = useState<string>("");
   const [dropAt, setDropAt] = useState<Target | null>(null);
   const [overPalette, setOverPalette] = useState(false);
@@ -335,6 +337,17 @@ export default function HtmlBlocksApp() {
     } catch {
       setMessage("That file isn't a CODEship HTML Blocks project.");
     }
+  };
+  /** A class starter: replaces this semester's page with the starter page (asks first when the page has been changed). */
+  const openStarter = (id: string) => {
+    const st = HTML_STARTERS.find((x) => x.id === id);
+    if (!st || !saved) return;
+    const changed = project.pages.some((p) => p.cards.length > 1 || p.styles.length > 0);
+    if (changed && !window.confirm(`Open the starter "${st.title}"? The cards on this page will be replaced.`)) return;
+    write({ ...saved, stage: st.stage, projects: { ...saved.projects, [st.stage]: st.build() } });
+    setStarterId(st.id);
+    setPageIndex(0);
+    setMessage("");
   };
   const startOver = () => {
     if (!saved || !window.confirm("Start this semester's page again? The cards on it will be removed.")) return;
@@ -768,6 +781,27 @@ export default function HtmlBlocksApp() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm font-semibold" title="Class starter pages">
+          <span className="hidden md:inline">Starters</span>
+          <select
+            value={starterId}
+            onChange={(e) => openStarter(e.target.value)}
+            data-testid="set-starter"
+            aria-label="Class starter"
+            className="h-11 rounded-md bg-white px-2 text-[#001432]"
+          >
+            <option value="">Choose a starter</option>
+            {([1, 2] as Stage[]).map((sg) => (
+              <optgroup key={sg} label={`${STAGES[sg - 1].label}: ${STAGES[sg - 1].project}`}>
+                {HTML_STARTERS.filter((x) => x.stage === sg).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    Class {x.classNo}: {x.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm font-semibold" title="Block labels (for the adult)">
           <span className="hidden md:inline">Labels</span>
           <select value={labels} onChange={(e) => write({ ...saved, labels: e.target.value === "icons" ? "icons" : "words" })} data-testid="set-labels" aria-label="Card labels" className="h-11 rounded-md bg-white px-2 text-[#001432]">
@@ -811,6 +845,16 @@ export default function HtmlBlocksApp() {
           <button type="button" onClick={() => setMessage("")} aria-label="Close message">
             <Icon name="x" />
           </button>
+        </div>
+      )}
+
+      {starterId && HTML_STARTERS.find((x) => x.id === starterId && x.stage === stage) && (
+        <div data-testid="starter-levels" className="flex flex-wrap gap-x-6 gap-y-1 border-b border-[#DFE3EB] bg-[#E6F4F5] px-4 py-2 text-sm text-[#001432]">
+          {(["core", "levelup", "boss"] as const).map((lv) => (
+            <p key={lv}>
+              <span className="font-extrabold">{lv === "core" ? "Core" : lv === "levelup" ? "Level up" : "Boss"}:</span> {HTML_STARTERS.find((x) => x.id === starterId)![lv]}
+            </p>
+          ))}
         </div>
       )}
 
