@@ -233,6 +233,7 @@ export const PROMPT_CATALOG: { id: string; title: string; emoji: string; skill: 
   { id: "fact-or-opinion", title: "Fact or Opinion?", emoji: "⚖️", skill: "Facts vs opinions" },
   { id: "both-sides", title: "Both Sides", emoji: "🔁", skill: "Hear both sides" },
   { id: "super-prompter", title: "Super Prompter", emoji: "🚀", skill: "Put it all together" },
+  { id: "keep-it-private", title: "Keep It Private", emoji: "🔒", skill: "Safe to share or keep private" },
 ];
 
 /** Stars from mistakes: 0 → 3★, 1–2 → 2★, more → 1★. */
