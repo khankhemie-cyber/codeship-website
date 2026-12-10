@@ -90,6 +90,7 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
   }, []);
 
   const level = levelId ? levelById(levelId) : undefined;
+  const labelOf = (l: Level) => (l.kind === "fix" ? s.fixLabel(l.number) : s.levelLabel(l.semester, l.number));
 
   const startLevel = useCallback((l: Level) => {
     stopAllSounds();
@@ -180,6 +181,36 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
     startLevel(level);
   };
 
+  const levelButton = (l: Level, open: boolean) => {
+    const done = progress.done[l.id];
+    const fix = l.kind === "fix";
+    return (
+      <button
+        key={l.id}
+        type="button"
+        disabled={!open}
+        onClick={() => startLevel(l)}
+        data-testid={`level-${l.id}`}
+        aria-label={`${labelOf(l)}${done ? ` · ${s.levelDone}` : ""}${open ? "" : ` · ${s.locked}`}`}
+        className={`relative flex h-20 w-20 flex-col items-center justify-center rounded-2xl text-3xl font-extrabold shadow-md transition ${
+          !open ? "cursor-not-allowed bg-white/15 text-white/40 shadow-none" : done ? "bg-[#D58401] text-[#010F2A] active:scale-95" : fix ? "bg-[#F0D030] text-[#010F2A] active:scale-95" : "bg-white text-[#010F2A] active:scale-95"
+        } ${focusRing}`}
+      >
+        {open ? l.number : <span aria-hidden="true" className="text-2xl">🔒</span>}
+        {fix && open && (
+          <span aria-hidden="true" className="absolute bottom-1 text-base leading-none">
+            🔧
+          </span>
+        )}
+        {done && (
+          <span aria-hidden="true" className="absolute -right-2 -top-2 text-2xl drop-shadow">
+            ⭐
+          </span>
+        )}
+      </button>
+    );
+  };
+
   // ── Picker ──
   if (!level) {
     return (
@@ -188,7 +219,8 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
         <p className="mt-1 text-sm text-white/70">{s.progressHere}</p>
         <div className="mt-4 space-y-4">
           {[1, 2, 3, 4].map((sem) => {
-            const levels = LEVELS.filter((l) => l.semester === sem);
+            const levels = LEVELS.filter((l) => l.semester === sem && l.kind !== "fix");
+            const fixes = LEVELS.filter((l) => l.semester === sem && l.kind === "fix");
             const open = semesterOpen(sem, progress.done, unlockAll);
             return (
               <section
@@ -211,31 +243,16 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
                     </span>
                   )}
                 </h3>
-                <div className="flex flex-wrap gap-3">
-                  {levels.map((l) => {
-                    const done = progress.done[l.id];
-                    return (
-                      <button
-                        key={l.id}
-                        type="button"
-                        disabled={!open}
-                        onClick={() => startLevel(l)}
-                        data-testid={`level-${l.id}`}
-                        aria-label={`${s.levelLabel(l.semester, l.number)}${done ? ` · ${s.levelDone}` : ""}${open ? "" : ` · ${s.locked}`}`}
-                        className={`relative flex h-20 w-20 flex-col items-center justify-center rounded-2xl text-3xl font-extrabold shadow-md transition ${
-                          !open ? "cursor-not-allowed bg-white/15 text-white/40 shadow-none" : done ? "bg-[#D58401] text-[#010F2A] active:scale-95" : "bg-white text-[#010F2A] active:scale-95"
-                        } ${focusRing}`}
-                      >
-                        {open ? l.number : <span aria-hidden="true" className="text-2xl">🔒</span>}
-                        {done && (
-                          <span aria-hidden="true" className="absolute -right-2 -top-2 text-2xl drop-shadow">
-                            ⭐
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                <div className="flex flex-wrap gap-3">{levels.map((l) => levelButton(l, open))}</div>
+                {fixes.length > 0 && (
+                  <div className="mt-3 border-t border-white/10 pt-3" data-testid={`fix-row-${sem}`}>
+                    <h4 className="mb-2 flex items-center gap-2 font-display text-base font-extrabold">
+                      <span aria-hidden="true">🔧</span>
+                      {s.fixIt}
+                    </h4>
+                    <div className="flex flex-wrap gap-3">{fixes.map((l) => levelButton(l, open))}</div>
+                  </div>
+                )}
               </section>
             );
           })}
@@ -287,7 +304,7 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
           <span className="hidden sm:inline">{s.allLevels}</span>
         </button>
         <span className="rounded-lg px-3 py-2 font-display text-base font-extrabold text-[#010F2A]" style={{ background: SEMESTER_COLOURS[level.semester - 1] === "#D58401" ? "#D58401" : "#E6ECF4" }} data-testid="level-label">
-          {s.levelLabel(level.semester, level.number)}
+          {labelOf(level)}
         </span>
         <button
           type="button"
@@ -443,9 +460,9 @@ export default function LevelsMode({ s, lang, mode, unlockAll }: Props) {
       </div>
 
       {promptOpen && !won && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#010F2A]/70 p-4" role="dialog" aria-label={s.levelLabel(level.semester, level.number)} data-testid="level-prompt">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#010F2A]/70 p-4" role="dialog" aria-label={labelOf(level)} data-testid="level-prompt">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 text-center text-[#010F2A] shadow-2xl">
-            <p className="text-sm font-bold uppercase tracking-wide text-[#586173]">{s.levelLabel(level.semester, level.number)}</p>
+            <p className="text-sm font-bold uppercase tracking-wide text-[#586173]">{labelOf(level)}</p>
             <div className="mt-3 flex items-center justify-center gap-4" aria-hidden="true">
               <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#F4F7FB] p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

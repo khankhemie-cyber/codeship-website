@@ -20,6 +20,11 @@ export const LEVEL_PROMPTS: Record<string, Record<UiLang, string>> = {
   "s1-6": { en: "Climb the steps to the star.", fr: "Monte les marches jusqu'à l'étoile." },
   "s1-7": { en: "Get both apples. Then go to the star.", fr: "Prends les deux pommes. Puis va à l'étoile." },
 
+  // Semester 1, Fix it: the program is there, with one thing wrong
+  "fix-1": { en: "The robot went the wrong way. Fix the arrow!", fr: "Le robot est parti du mauvais côté. Change la flèche !" },
+  "fix-2": { en: "The robot got stuck. A block is missing. Add it!", fr: "Le robot est bloqué. Il manque un bloc. Ajoute-le !" },
+  "fix-3": { en: "A block is missing and one is too many. Fix it!", fr: "Il manque un bloc et un bloc est de trop. Répare !" },
+
   // Semester 2: cat → star
   "s2-1": { en: "The door is very small. Can you fit?", fr: "La porte est toute petite. Peux-tu passer ?" },
   "s2-2": { en: "Find the little door. Go to the star.", fr: "Trouve la petite porte. Va jusqu'à l'étoile." },

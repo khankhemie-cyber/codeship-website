@@ -11,6 +11,7 @@ import { Engine } from "./engine";
 import { WAVE_SVG_BODY } from "../shared/waveIcon";
 import { createProjectLink, downloadProject, projectFileName, readAutosave, readProjectFile, readProjectLink, writeAutosave } from "./files";
 import { STRINGS, type UiLang } from "./i18n";
+import { STARTER_PROJECTS, type StarterProject } from "./starters";
 import { GRID_COLS, GRID_ROWS, newId, emptyScripts, starterProject, type Project, type Recording, type Scripts } from "./model";
 import LevelsMode from "./LevelsMode";
 import RecorderPanel from "./RecorderPanel";
@@ -86,7 +87,7 @@ export default function BlocksApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>({ kind: "none" });
   const [recordFor, setRecordFor] = useState<{ blockId: string; clipId: string | null } | null>(null);
-  const [menu, setMenu] = useState<"settings" | "addCharacter" | null>(null);
+  const [menu, setMenu] = useState<"settings" | "addCharacter" | "starters" | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
   const [linkDialog, setLinkDialog] = useState<LinkDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -270,6 +271,16 @@ export default function BlocksApp() {
     skipAutosave.current = true;
     setSave({ kind: "file" });
     loadProject(p);
+  };
+
+  const openStarter = (starter: StarterProject) => {
+    const cur = projectRef.current;
+    const hasWork = cur && cur.pages.some((pg) => pg.actors.some((a) => (a.scripts.blocks?.blocks?.length ?? 0) > 0));
+    if (hasWork && !window.confirm(s.openConfirm)) return;
+    setMenu(null);
+    skipAutosave.current = true;
+    setSave({ kind: "file" });
+    loadProject(starter.build());
   };
 
   const onCopyLink = async () => {
@@ -588,6 +599,26 @@ export default function BlocksApp() {
             {s.save}
           </button>
           <ToolButton icon="folderOpen" label={s.open} onClick={() => fileInput.current?.click()} testId="open" hideLabel />
+          <div className="relative" data-menu>
+            <button type="button" onClick={() => setMenu(menu === "starters" ? null : "starters")} aria-expanded={menu === "starters"} title={s.startersHint} aria-label={s.starters} data-testid="starters" className={toolBtn}>
+              <Icon name="templates" className="h-5 w-5" />
+              <span aria-hidden="true" className="hidden xl:inline">
+                {s.starters}
+              </span>
+            </button>
+            {menu === "starters" && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-24px)] space-y-1 rounded-xl border border-white/15 bg-[#0A2648] p-3 text-sm shadow-2xl" data-testid="starters-menu">
+                <p className="mb-2 text-xs text-white/70">{s.startersHint}</p>
+                {STARTER_PROJECTS.map((st) => (
+                  <button key={st.id} type="button" onClick={() => openStarter(st)} data-testid={`starter-${st.id}`} className={`flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-left font-semibold hover:bg-white/20 ${focusRing}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={costumeUrl(st.icon)} alt="" className="h-7 w-7 rounded bg-white p-0.5" />
+                    {st.name[settings.lang]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <ToolButton icon="link" label={s.copyLink} onClick={onCopyLink} testId="copy-link" hideLabel />
             </>
           )}

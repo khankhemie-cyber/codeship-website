@@ -207,9 +207,9 @@ function playLevel(level, stacks, seconds = 25) {
   return { won, hero: engine.states.get(L.HERO_ID) };
 }
 
-test(`levels: ${L.LEVELS.length} levels, 6–8 per semester, each map 10 x 8`, () => {
+test(`levels: ${L.LEVELS.length} levels, 6–8 reach-the-goal levels per semester (plus the Fix it levels), each map 10 x 8`, () => {
   for (const sem of [1, 2, 3, 4]) {
-    const n = L.LEVELS.filter((l) => l.semester === sem).length;
+    const n = L.LEVELS.filter((l) => l.semester === sem && l.kind !== "fix").length;
     if (n < 6 || n > 8) throw new Error(`semester ${sem} has ${n} levels`);
   }
   for (const l of L.LEVELS) {
@@ -301,6 +301,47 @@ test("levels: no level depends on which Start block the child picks (tap or gree
   if (bad.length) throw new Error(bad.join("; "));
 });
 
+// ── Fix it levels (curriculum v1.2, Explorers S1 class 7): the program is there, with a bug planted ──
+/** How many blocks have to change to turn the starter into the reference solution (blocks inside Repeat count as one step). */
+const stepEdits = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (JSON.stringify(a[i - 1]) === JSON.stringify(b[j - 1]) ? 0 : 1));
+  return d[a.length][b.length];
+};
+test("fix it: fix-1 to fix-3 open with a program already on the workspace that does not win, and the right fix is 1, 1 and 2 edits away", () => {
+  const fixes = L.LEVELS.filter((l) => l.kind === "fix");
+  eq(fixes.map((l) => l.id), ["fix-1", "fix-2", "fix-3"], "fix levels");
+  const edits = fixes.map((l) => stepEdits(l.starter, SOLUTIONS[l.id][0]));
+  eq(edits, [1, 1, 2], "edits from the starter to the solution");
+  for (const l of fixes) {
+    if (l.semester !== 1 || !l.starter.length) throw new Error(`${l.id}: must be Semester 1 with a starter`);
+    const { won } = playLevel(l, [l.starter], 25);
+    if (won) throw new Error(`${l.id}: the buggy starter wins`);
+    const scripts = L.starterScripts(l);
+    if (!scripts.blocks.blocks.length) throw new Error(`${l.id}: no blocks on the workspace`);
+  }
+});
+test("fix it: the bugs are what the lesson says (a wrong arrow, a missing block, a missing and an extra block)", () => {
+  const f1 = playLevel(L.levelById("fix-1"), [L.levelById("fix-1").starter]).hero;
+  eq([f1.x, f1.y], [5, 3], "fix-1 starter ends after turning left");
+  const f2 = playLevel(L.levelById("fix-2"), [L.levelById("fix-2").starter]).hero;
+  eq([f2.x, f2.y], [4, 4], "fix-2 starter stops short after the rock");
+  const f3 = playLevel(L.levelById("fix-3"), [L.levelById("fix-3").starter]).hero;
+  eq([f3.x, f3.y], [5, 4], "fix-3 starter dips down, then stops one square short of the goal row");
+  const s1 = L.LEVELS.filter((l) => l.semester === 1 && l.kind !== "fix").map((l) => l.id);
+  eq(s1.length, 7, "Semester 1 keeps its 7 levels");
+});
+test("fix it: levels use only Semester 1 blocks, are named in both languages and the picker label is not a semester level", () => {
+  const I = P;
+  for (const id of ["fix-1", "fix-2", "fix-3"]) {
+    const l = L.levelById(id);
+    const used = new Set(JSON.stringify(l.starter).match(/[a-z_]+/g));
+    for (const b of used) if (b.includes("_") && !l.palette.includes(b)) throw new Error(`${id}: starter uses ${b}, not in the palette`);
+    if (!I.LEVEL_PROMPTS[id]?.en || !I.LEVEL_PROMPTS[id]?.fr) throw new Error(`${id}: no prompt`);
+  }
+});
+
 test("levels: rocks, closed doors and closed gates stop the character where it is", () => {
   const { hero } = playLevel(L.levelById("s2-1"), [["start_tap", "move_right", "move_right", "move_right", "move_right", "move_right"]]);
   eq([hero.x, hero.y], [3, 4], "stopped in front of the door");
@@ -308,8 +349,8 @@ test("levels: rocks, closed doors and closed gates stop the character where it i
   eq([gate.hero.x], [3], "stopped in front of the closed gate");
 });
 
-test("levels: Semester 1 is open; each later semester opens when the one before is finished", () => {
-  const all = (sem) => Object.fromEntries(L.LEVELS.filter((l) => l.semester === sem).map((l) => [l.id, true]));
+test("levels: Semester 1 is open; each later semester opens when the one before is finished (Fix it levels don't count)", () => {
+  const all = (sem) => Object.fromEntries(L.LEVELS.filter((l) => l.semester === sem && l.kind !== "fix").map((l) => [l.id, true]));
   eq([1, 2, 3, 4].map((n) => L.semesterOpen(n, {})), [true, false, false, false], "fresh browser");
   const allButOne = all(1);
   delete allButOne["s1-7"];
@@ -317,6 +358,73 @@ test("levels: Semester 1 is open; each later semester opens when the one before 
   eq([2, 3].map((n) => L.semesterOpen(n, all(1))), [true, false], "Semester 1 finished");
   eq(L.semesterOpen(3, all(2)), false, "Semester 2 alone doesn't skip past a locked Semester 2");
   eq([2, 3, 4].map((n) => L.semesterOpen(n, {}, true)), [true, true, true], "an adult opened them all");
+});
+
+// ── Explorers starter projects (curriculum v1.2): open, parse, run, and leave the lesson to the learner ──
+const ST = await import("../../src/components/tools/blocks/starters.ts");
+const COSTUMES = await import("../../src/components/tools/blocks/costumes.ts");
+test("starters: the six Explorers starter projects exist, in the order of the classes they open in", () => {
+  eq(ST.STARTER_PROJECTS.map((s) => s.id), ["robot-to-the-toy", "ill-help", "kindness-card", "card-pages", "three-friends", "my-card-for"], "starter ids");
+  eq(ST.STARTER_PROJECTS.map((s) => `S${s.semester}c${s.classNo}`), ["S1c1", "S1c3", "S2c1", "S2c3", "S2c5", "S2c7"], "semester and class");
+});
+test("starters: each one round-trips through parseProject, uses real costumes and backgrounds, and has a name in both languages", () => {
+  for (const st of ST.STARTER_PROJECTS) {
+    const p = st.build();
+    eq(parseProject(JSON.parse(JSON.stringify(p))), p, st.id);
+    for (const c of p.characters) if (COSTUMES.costumeById(c.costume).id !== c.costume) throw new Error(`${st.id}: unknown costume ${c.costume}`);
+    for (const pg of p.pages) if (COSTUMES.backgroundById(pg.background).id !== pg.background) throw new Error(`${st.id}: unknown background ${pg.background}`);
+    if (!st.name.en || !st.name.fr || COSTUMES.costumeById(st.icon).id !== st.icon) throw new Error(`${st.id}: name or icon missing`);
+    if (p.pages[0].actors.length < 1) throw new Error(`${st.id}: nothing on the page`);
+  }
+});
+test("starters: Robot to the toy puts the toy 3 squares from the robot; three moves and a tap reach it", () => {
+  const p = ST.STARTER_PROJECTS[0].build();
+  const [toy, robot] = p.pages[0].actors;
+  eq(toy.x - robot.x, 3, "squares between robot and toy");
+  robot.scripts = L.scriptsOf(L.stackJson(["start_tap", "move_right", "move_right", "move_right"]));
+  const h = harness(p);
+  h.engine.tap(robot.id); h.run(5000);
+  eq(h.st(robot.id).x, toy.x, "robot reached the toy");
+});
+test("starters: the learner has the lesson to do: tapping a starter on its own does nothing, and each has a Start block waiting", () => {
+  for (const st of ST.STARTER_PROJECTS) {
+    const p = st.build();
+    const hats = p.pages.flatMap((pg) => pg.actors).flatMap((a) => (a.scripts.blocks?.blocks ?? []).map((b) => b.type));
+    if (!hats.length || !hats.every((t) => t.startsWith("start_"))) throw new Error(`${st.id}: expected a lone Start block, got ${hats}`);
+    const h = harness(p);
+    const before = JSON.stringify([...h.engine.states.values()].map((x) => [x.x, x.y, x.bubble ?? null, x.level]));
+    h.engine.greenFlag();
+    for (const a of p.pages[0].actors) h.engine.tap(a.id);
+    h.run(3000);
+    eq(h.log.length, 0, `${st.id}: made sounds or changed page by itself`);
+    eq(JSON.stringify([...h.engine.states.values()].map((x) => [x.x, x.y, x.bubble ?? null, x.level])), before, `${st.id}: moved on its own`);
+  }
+});
+test("starters: the lesson's own blocks work on each one (Say on tap; a second page to go to; a message to a friend)", () => {
+  const sayOn = (st, actorIdx, text) => {
+    const p = st.build();
+    const a = p.pages[0].actors[actorIdx];
+    a.scripts = L.scriptsOf(L.stackJson(["start_tap", ["say", text]]));
+    const h = harness(p);
+    h.engine.tap(a.id); h.run(1000);
+    return h.st(a.id).bubble;
+  };
+  eq(sayOn(ST.STARTER_PROJECTS[1], 0, "I'll help!"), "I'll help!", "I'll help!");
+  eq(sayOn(ST.STARTER_PROJECTS[2], 0, "You are kind"), "You are kind", "Kindness card");
+  const pages = ST.STARTER_PROJECTS[3].build();
+  eq(pages.pages.length, 2, "Card pages has two pages");
+  pages.pages[0].actors[0].scripts = L.scriptsOf(L.stackJson(["start_tap", ["go_page", 2]]));
+  const h = harness(pages);
+  h.engine.tap(pages.pages[0].actors[0].id); h.run(2000);
+  eq(h.engine.page, 1, "Go to Page 2 worked");
+  const friends = ST.STARTER_PROJECTS[4].build();
+  const [cat, dog] = friends.pages[0].actors;
+  cat.scripts = L.scriptsOf(L.stackJson(["start_tap", ["say", "Hi dog!"], ["send_message", "blue"]]));
+  dog.scripts = L.scriptsOf(L.stackJson([["start_message", "blue"], "grow"]));
+  const hf = harness(friends);
+  hf.engine.tap(cat.id); hf.run(3000);
+  eq(hf.st(dog.id).level, 1, "the dog grew on the cat's message");
+  eq(ST.STARTER_PROJECTS[5].build().pages[0].actors.length, 4, "My card for... has the card and three friends to pick from");
 });
 
 // ── JavaScript view ──
