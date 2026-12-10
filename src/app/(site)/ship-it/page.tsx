@@ -10,6 +10,7 @@ const GAMES = [
   { name: "Fact or Fake Feed", url: "https://www.codeshipacademy.com/ship-it/fact-or-fake-feed/", description: "Grades 4–5. Loop over a feed of posts in JavaScript to flag warning signs, then judge each post yourself." },
   { name: "Budget Quest", url: "https://www.codeshipacademy.com/ship-it/budget-quest/", description: "Grades 4–5. Plan saving and spending week by week with JavaScript loops and ifs to reach a goal." },
   { name: "Style Station", url: "https://www.codeshipacademy.com/ship-it/style-station/", description: "Grades 2–3. Style a launch-day poster with real CSS and build lists, one tap at a time." },
+  { name: "Weather Wardrobe", url: "https://www.codeshipacademy.com/ship-it/weather-wardrobe/", description: "Grades 2–3. Tap to write if-then rules so every kind of weather gets the right advice." },
   { name: "Rover Rescue", url: "https://www.codeshipacademy.com/ship-it/rover-rescue/", description: "Grades 4–8. Type real JavaScript to guide a moon rover: loops, functions, conditionals, variables." },
   { name: "Prompt Pilot", url: "https://www.codeshipacademy.com/ship-it/prompt-pilot/", description: "Ages 7–10. Learn to prompt an AI clearly, ask for sources and catch AI mistakes." },
   { name: "App Studio", url: "https://www.codeshipacademy.com/ship-it/app-studio/", description: "Grades 4–8. Build your own app with events, variables and lists, then see the JavaScript." },

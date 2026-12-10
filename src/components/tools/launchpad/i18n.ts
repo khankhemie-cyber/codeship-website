@@ -1,3 +1,4 @@
+import { DEV_TEMPLATES } from "./devTemplates";
 import type { TemplateId } from "./templates";
 
 export type UiLang = "en" | "fr";
@@ -71,6 +72,7 @@ const en = {
     guess: "Guess the number",
     todo: "To-do list",
     animation: "CSS animation",
+    ...Object.fromEntries(DEV_TEMPLATES.map((t) => [t.id, t.names.en])),
   } as Record<TemplateId, string>,
 };
 
@@ -147,7 +149,8 @@ const fr: Strings = {
     guess: "Devine le nombre",
     todo: "Liste de tâches",
     animation: "Animation CSS",
-  },
+    ...Object.fromEntries(DEV_TEMPLATES.map((t) => [t.id, t.names.fr])),
+  } as Record<TemplateId, string>,
 };
 
 export const STRINGS: Record<UiLang, Strings> = { en, fr };

@@ -5,8 +5,10 @@
  * is the full challenge. Project names match the curriculum index exactly.
  */
 
-import { base, inZone, itemAt, last, notYet, numbersIn, pass, sweptAround, type Mission, type Zone, type Lang, type Program, type Pt, SEMESTERS } from "./kit";
-import { EXPLORER_LABS, BUILDER_LABS, DEVELOPER_LABS, ENGINEER_LABS } from "./labs";
+import { base, classNoFor, inZone, itemAt, last, notYet, numbersIn, pass, sweptAround, type Mission, type GoalResult, type Trace, type Zone, type Lang, type Program, type Pt, type Tier, SEMESTERS } from "./kit";
+import { CLASS_SETS, applyClassSets, type ClassSet } from "./classSets";
+import { deriveMissions } from "./derived";
+import { EXPLORER_LABS, BUILDER_LABS, DEVELOPER_LABS, ENGINEER_LABS } from "./labs/index";
 
 export * from "./kit";
 // ---------------------------------------------------------------- missions
@@ -867,7 +869,7 @@ const sandbox: Mission = {
   story: { who: "CODEship Robot", face: "🤖", says: "Free play! Build anything you like. What will you invent?" },
   program: "Everyone",
   fits: "Any Robot Lab",
-  goal: "No goal: try anything. There's a line track, a wall, coloured zones and blocks to move.",
+  goal: "No goal: try anything. There's a line track, a wall, coloured zones and blocks to move. A friend presses button A at 2 seconds, B at 4 and A again at 6. The blue spot is in a dim corner, where the colour sensor can guess wrong.",
   hint: "Try a line follower: if the left sensor sees the line, turn left a little and creep forward; if the right one does, turn right and creep forward; otherwise go forward.",
   world: base({
     w: 160,
@@ -876,6 +878,9 @@ const sandbox: Mission = {
     start: { x: 135, y: 55, heading: 90 },
     lines: [{ points: oval }],
     walls: [{ x: 70, y: 48, w: 20, h: 14 }],
+    presses: [{ t: 2, button: "a" }, { t: 4, button: "b" }, { t: 6, button: "a" }],
+    dimColourBelow: 30,
+    lightZones: [{ x: 118, y: 70, w: 42, h: 40, level: 8, label: "Dim corner" }],
     zones: [
       { x: 5, y: 5, w: 22, h: 22, colour: "red", label: "Red" },
       { x: 133, y: 83, w: 22, h: 22, colour: "blue", label: "Blue" },
@@ -902,17 +907,63 @@ const FULL: Mission[] = [
 ];
 const LABS_PER_SEMESTER: Record<Program, number> = { Explorers: 4, Builders: 4, Developers: 6, Engineers: 6, Everyone: 0 };
 const LABS = [...EXPLORER_LABS, ...BUILDER_LABS, ...DEVELOPER_LABS, ...ENGINEER_LABS];
+const PROGRAM_ORDER: Program[] = ["Explorers", "Builders", "Developers", "Engineers"];
+const TIER_ORDER: Record<string, number> = { core: 0, levelup: 1, boss: 2 };
 
-/** Every mission, in teaching order: program, then semester, then lab. The full level is the last lab of each semester. */
+/** The full level of a semester is its last Robot Lab (the big challenge). */
+const withChallenge = (m: Mission): Mission => ({ ...m, lab: LABS_PER_SEMESTER[m.program], classNo: classNoFor(m.program, LABS_PER_SEMESTER[m.program]), challenge: true });
+
+const DERIVED = deriveMissions({ eggHunt, concert, disco, nightTrain, rocket, beachToss });
+const placed = applyClassSets([...LABS, ...DERIVED, ...FULL.map(withChallenge)]);
+
+/**
+ * Every mission, in teaching order: program, then semester, then Robot Lab,
+ * then tier (Core, Level up, Boss). The tiers and class numbers come from the
+ * class sets (classSets.ts); semesters with no sets yet keep one mission per lab.
+ */
 export const MISSIONS: Mission[] = [
-  ...(["Explorers", "Builders", "Developers", "Engineers"] as Program[]).flatMap((p) =>
-    SEMESTERS.flatMap((sem) => [
-      ...LABS.filter((m) => m.program === p && m.semester === sem).sort((x, y) => (x.lab ?? 0) - (y.lab ?? 0) || Number(Boolean(x.bonus)) - Number(Boolean(y.bonus))),
-      ...FULL.filter((m) => m.program === p && m.semester === sem).map((m) => ({ ...m, lab: LABS_PER_SEMESTER[p] })),
-    ]),
+  ...PROGRAM_ORDER.flatMap((p) =>
+    SEMESTERS.flatMap((sem) =>
+      placed
+        .map((m, i) => ({ m, i }))
+        .filter(({ m }) => m.program === p && m.semester === sem)
+        .sort((x, y) => (x.m.lab ?? 0) - (y.m.lab ?? 0) || (TIER_ORDER[x.m.tier ?? ""] ?? 3) - (TIER_ORDER[y.m.tier ?? ""] ?? 3) || Number(Boolean(x.m.bonus)) - Number(Boolean(y.m.bonus)) || x.i - y.i)
+        .map(({ m }) => m),
+    ),
   ),
   sandbox,
 ];
+
+/**
+ * The class sets as the picker shows them, with the missions that play in
+ * each one. Semesters without written sets get one set per lab.
+ */
+export type ClassSetView = ClassSet & { missions: { mission: Mission; tier?: Tier }[]; tiered: boolean };
+export function buildClassSets(missions: Mission[] = MISSIONS, sets: ClassSet[] = CLASS_SETS): ClassSetView[] {
+  const byId = new Map(missions.map((m) => [m.id, m]));
+  const written = new Set(sets.map((s) => `${s.program}:${s.semester}`));
+  const out: ClassSetView[] = sets.map((s) => ({
+    ...s,
+    tiered: true,
+    missions: [
+      ...s.members.filter((x) => byId.has(x.id)).map((x) => ({ mission: byId.get(x.id)!, tier: x.tier as Tier | undefined })),
+      ...(s.practice ?? []).filter((id) => byId.has(id)).map((id) => ({ mission: byId.get(id)!, tier: undefined as Tier | undefined })),
+    ],
+  }));
+  for (const p of PROGRAM_ORDER) {
+    for (const sem of SEMESTERS) {
+      if (written.has(`${p}:${sem}`)) continue;
+      for (let lab = 1; lab <= LABS_PER_SEMESTER[p]; lab++) {
+        const list = missions.filter((m) => m.program === p && m.semester === sem && m.lab === lab && !m.bonus);
+        const bonus = missions.filter((m) => m.program === p && m.semester === sem && m.lab === lab && m.bonus);
+        if (!list.length && !bonus.length) continue;
+        out.push({ id: `${PROGRAM_PREFIX[p]}${sem === "Capstone" ? "C" : sem}-R${lab}`, program: p, semester: sem, lab, classNo: classNoFor(p, lab), title: list[0]?.title ?? bonus[0].title, members: [], tiered: false, missions: [...list, ...bonus].map((mission) => ({ mission })) });
+      }
+    }
+  }
+  return out;
+}
+const PROGRAM_PREFIX: Record<string, string> = { Explorers: "E", Builders: "B", Developers: "D", Engineers: "G" };
 
 export const labsPerSemester = (p: Program) => LABS_PER_SEMESTER[p];
 
@@ -931,4 +982,27 @@ export const DEFAULT_LANG: Record<Program, Lang> = {
 
 export function missionById(id: string | null | undefined): Mission {
   return MISSIONS.find((m) => m.id === id) ?? MISSIONS[0];
+}
+
+/**
+ * Checks a run of a mission: the main mat, then every other mat the same
+ * program must also pass (Mission.variants). `extras` are the runs on those
+ * mats, in order. Used by the page and the tests.
+ */
+export function checkMission(mission: Mission, trace: Trace, extras: { trace: Trace; error?: string | null }[] = [], program?: string): GoalResult {
+  const first = mission.check(trace, mission.world);
+  if (program !== undefined && mission.codeRule) {
+    const nudge = mission.codeRule(program);
+    if (nudge) return notYet(nudge);
+  }
+  if (!first.ok || !mission.variants?.length) return first;
+  for (let i = 0; i < mission.variants.length; i++) {
+    const v = mission.variants[i];
+    const run = extras[i];
+    if (!run) return notYet(`Your program also has to work on the ${v.label} mat. Run it again.`);
+    if (run.error) return notYet(`On the ${v.label} mat: ${run.error}`);
+    const r = mission.check(run.trace, v.world);
+    if (!r.ok) return notYet(`It worked on the first mat, but not on the ${v.label} mat. ${r.message}`);
+  }
+  return first;
 }

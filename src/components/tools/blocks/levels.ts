@@ -38,6 +38,12 @@ export type Level = {
   /** Blocks already on the workspace when the level opens. */
   starter: StepList;
   bridgeDelay?: number;
+  /**
+   * "fix" levels open with a program that has a bug planted in it: the child
+   * runs it, sees where it goes wrong and fixes it. They sit beside a
+   * semester's reach-the-goal levels and never lock the next semester.
+   */
+  kind?: "fix";
 };
 
 /** A stack as a list: "move_right", ["wait", 3], ["repeat", 4, [...]], ["send_message", "blue"] ... */
@@ -85,6 +91,9 @@ const level = (semester: 1 | 2 | 3 | 4, number: number, rest: Omit<Level, "id" |
   ...rest,
 });
 
+/** A Fix it level (Semester 1 blocks): `fix-1`, `fix-2`... */
+const fixLevel = (number: number, rest: Omit<Level, "id" | "semester" | "number" | "kind">): Level => ({ id: `fix-${number}`, semester: 1, number, kind: "fix", ...rest });
+
 export const LEVELS: Level[] = [
   // ── Semester 1: counting squares and turning ──
   level(1, 1, {
@@ -114,6 +123,26 @@ export const LEVELS: Level[] = [
   level(1, 7, {
     background: "grass", hero: "robot", goal: "star", palette: S1, starter: [],
     map: ["..........", "..........", "..........", "...a..*...", "..........", ".H.a......", "..........", ".........."],
+  }),
+
+  // ── Semester 1, Fix it: the program is already there, with one thing wrong ──
+  // fix-1: one wrong arrow (a Move Left where a Move Up belongs).
+  fixLevel(1, {
+    background: "grass", hero: "robot", goal: "star", palette: S1,
+    starter: ["start_tap", "move_right", "move_right", "move_right", "move_right", "move_right", "move_up", "move_up", "move_left", "move_up"],
+    map: ["..........", "..........", "......*...", "..........", "..........", "..........", ".H........", ".........."],
+  }),
+  // fix-2: one missing block (the robot bumps the rock and stops short).
+  fixLevel(2, {
+    background: "grass", hero: "robot", goal: "star", palette: S1,
+    starter: ["start_tap", "move_right", "move_up", "move_right", "move_down", "move_right"],
+    map: ["..........", "..........", "..........", "..........", "..........", ".H.#.*....", "..........", ".........."],
+  }),
+  // fix-3: one extra block (a Move Down that goes nowhere) and one missing block (a last Move Right).
+  fixLevel(3, {
+    background: "grass", hero: "robot", goal: "star", palette: S1,
+    starter: ["start_tap", "move_right", "move_right", "move_down", "move_up", "move_up", "move_up", "move_right", "move_right"],
+    map: ["..........", "..........", "..........", "...a..*...", "..........", "..........", ".H.a......", ".........."],
   }),
 
   // ── Semester 2: Shrink to fit, Wait for the bridge ──
@@ -207,7 +236,8 @@ export const levelById = (id: string) => LEVELS.find((l) => l.id === id);
  */
 export function semesterOpen(semester: number, done: Record<string, unknown>, unlockAll = false): boolean {
   if (unlockAll || semester <= 1) return true;
-  return LEVELS.filter((l) => l.semester === semester - 1).every((l) => done[l.id]) && semesterOpen(semester - 1, done);
+  // Fix it levels sit beside the semester's levels; they never keep the next one locked.
+  return LEVELS.filter((l) => l.semester === semester - 1 && l.kind !== "fix").every((l) => done[l.id]) && semesterOpen(semester - 1, done);
 }
 
 // ── Building a level as a project ──

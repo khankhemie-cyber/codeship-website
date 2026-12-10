@@ -19,6 +19,7 @@
  */
 
 import { WAVE_SVG_BODY } from "../shared/waveIcon";
+import { migrateCode } from "./sim";
 
 export type LabelMode = "words" | "icons";
 
@@ -52,7 +53,10 @@ const SENSE_OPTIONS: [string, string][] = [
   ["it is dark", "light() < 30"],
   ["it is bright", "light() >= 30"],
   ["a hand waved", "waved()"],
+  ["button A pressed", 'pressed("a")'],
+  ["button B pressed", 'pressed("b")'],
 ];
+const BUTTON_OPTIONS: [string, string][] = [["A", "a"], ["B", "b"], ["A or B", "any"]];
 
 const num = (name: string, value: number, min = 0, max = 500) => ({ type: "field_number", name, value, min, max, precision: 0.5 });
 
@@ -65,6 +69,7 @@ export const BLOCK_DEFS: Json[] = [
   { type: "robot_backward", message0: "backward %1 cm", args0: [num("N", 10)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
   { type: "robot_turn_left", message0: "turn left %1 °", args0: [num("N", 90, 0, 360)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move, tooltip: "Turn on the spot. 90 is a quarter turn." },
   { type: "robot_turn_right", message0: "turn right %1 °", args0: [num("N", 90, 0, 360)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
+  { type: "robot_drive_for", message0: "drive for %1 seconds", args0: [num("N", 1, 0, 30)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move, tooltip: "Drive straight at a steady 20 cm every second, for this many seconds." },
   { type: "robot_speed", message0: "set speed %1 cm/s", args0: [num("N", 15, 2, 40)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
 
   { type: "robot_pick_up", message0: "pick up", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Grab the object right in front of the robot." },
@@ -74,6 +79,7 @@ export const BLOCK_DEFS: Json[] = [
   { type: "robot_play", message0: "play note %1", args0: [{ type: "field_dropdown", name: "N", options: NOTE_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Play a musical note." },
   { type: "robot_pen_down", message0: "pen down %1", args0: [{ type: "field_dropdown", name: "C", options: PEN_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Paint a line wherever the robot drives." },
   { type: "robot_pen_up", message0: "pen up", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Stop painting." },
+  { type: "robot_photo", message0: "take a photo", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Take a photo of what is in front of the robot. Photos of robots only, never of people." },
   { type: "robot_unlock", message0: "unlock the door", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Open the locked door. Only do this for the right reason!" },
   { type: "robot_spray", message0: "spray water", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Spray water straight ahead. It reaches about 3 squares." },
   { type: "robot_display", message0: "show %1", args0: [{ type: "field_input", name: "T", text: "Hi!" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act },
@@ -81,6 +87,7 @@ export const BLOCK_DEFS: Json[] = [
 
   { type: "robot_wait", message0: "wait %1 seconds", args0: [num("N", 1, 0, 60)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_wait_wave", message0: "wait for a wave", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control, tooltip: "Wait until someone waves a hand in front of the robot." },
+  { type: "robot_wait_button", message0: "wait for button %1", args0: [{ type: "field_dropdown", name: "BTN", options: BUTTON_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control, tooltip: "Wait until someone presses the button on the robot (A or B, like the buttons on CyberPi)." },
   { type: "robot_repeat", message0: "repeat %1 times", args0: [num("N", 4, 1, 500)], message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_forever", message0: "repeat forever", message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_until", message0: "repeat until %1", args0: [{ type: "input_value", name: "COND", check: "Boolean" }], message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
@@ -111,6 +118,10 @@ const ICON_PATHS: Record<string, string> = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   // Same picture as the CODEship Blocks "Start on Wave" block: a hand waving at the sensor.
   wave: WAVE_SVG_BODY,
+  button: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  btnA: '<circle cx="12" cy="12" r="9.5"/><path d="M8 17l4-10 4 10M9.4 13.6h5.2"/>',
+  btnB: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 7v10h3a2.6 2.6 0 0 0 0-5.2H9.5m3 0a2.4 2.4 0 0 0 0-4.8h-3"/>',
+  btnAB: '<circle cx="7" cy="12" r="4.5"/><circle cx="17" cy="12" r="4.5"/>',
   gripper: '<path d="M12 2.5V7"/><path d="M6.5 7h11"/><path d="M6.5 7v4.5l3.5 4.5M17.5 7v4.5L14 16"/><circle cx="12" cy="18.5" r="2.5"/>',
   unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/><path d="M12 15v2"/>',
   box: '<path d="M12 3 3.5 7.2v9.6L12 21l8.5-4.2V7.2z"/><path d="M3.5 7.2 12 11.4l8.5-4.2M12 11.4V21"/>',
@@ -131,6 +142,8 @@ const ICON_PATHS: Record<string, string> = {
   note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
   penup: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M3 3l18 18"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  drivefor: '<path d="M3 15h11"/><path d="M10 10l5 5-5 5"/><circle cx="18" cy="6" r="3.5"/><path d="M18 4.5V6l1 .8"/>',
   water: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 };
@@ -158,10 +171,13 @@ const BLOCK_ICONS: Record<string, string> = {
   robot_pen_down: "pen",
   robot_pen_up: "penup",
   robot_spray: "water",
+  robot_photo: "camera",
+  robot_drive_for: "drivefor",
   robot_unlock: "unlock",
   robot_record: "chart",
   robot_wait: "clock",
   robot_wait_wave: "wave",
+  robot_wait_button: "button",
   robot_repeat: "repeat",
   robot_forever: "forever",
   robot_until: "until",
@@ -179,6 +195,11 @@ const OPTION_ICONS: Record<string, string> = {
   "light() < 30": "moon",
   "light() >= 30": "sun",
   "waved()": "wave",
+  'pressed("a")': "btnA",
+  'pressed("b")': "btnB",
+  a: "btnA",
+  b: "btnB",
+  any: "btnAB",
   "distance()": "ruler",
   "light()": "bulb",
   light: "bulb",
@@ -252,9 +273,9 @@ export function withIcons(defs: Json[], mode: LabelMode = "words"): Json[] {
 
 const CATEGORIES: { name: string; key: string; icon: string; colour: string; types: string[] }[] = [
   { name: "Start", key: "start", icon: "flag", colour: BLOCK_COLOURS.start, types: ["robot_start"] },
-  { name: "Move", key: "move", icon: "forward", colour: BLOCK_COLOURS.move, types: ["robot_forward", "robot_backward", "robot_turn_left", "robot_turn_right", "robot_speed"] },
-  { name: "Do", key: "do", icon: "bulb", colour: BLOCK_COLOURS.act, types: ["robot_pick_up", "robot_drop", "robot_beep", "robot_play", "robot_led", "robot_display", "robot_pen_down", "robot_pen_up", "robot_spray", "robot_unlock", "robot_record"] },
-  { name: "Control", key: "control", icon: "repeat", colour: BLOCK_COLOURS.control, types: ["robot_wait", "robot_wait_wave", "robot_repeat", "robot_forever", "robot_until", "robot_if", "robot_if_else"] },
+  { name: "Move", key: "move", icon: "forward", colour: BLOCK_COLOURS.move, types: ["robot_forward", "robot_backward", "robot_turn_left", "robot_turn_right", "robot_speed", "robot_drive_for"] },
+  { name: "Do", key: "do", icon: "bulb", colour: BLOCK_COLOURS.act, types: ["robot_pick_up", "robot_drop", "robot_beep", "robot_play", "robot_led", "robot_display", "robot_pen_down", "robot_pen_up", "robot_spray", "robot_photo", "robot_unlock", "robot_record"] },
+  { name: "Control", key: "control", icon: "repeat", colour: BLOCK_COLOURS.control, types: ["robot_wait", "robot_wait_wave", "robot_wait_button", "robot_repeat", "robot_forever", "robot_until", "robot_if", "robot_if_else"] },
   { name: "Sense", key: "sense", icon: "eye", colour: BLOCK_COLOURS.sense, types: ["robot_sense", "robot_compare", "robot_colour_is", "robot_not"] },
 ];
 
@@ -333,6 +354,10 @@ function statement(b: B, ind: string): string {
       return `${ind}turnLeft(${n(f.N)});\n`;
     case "robot_turn_right":
       return `${ind}turnRight(${n(f.N)});\n`;
+    case "robot_drive_for":
+      return `${ind}driveFor(${n(f.N, 1)});\n`;
+    case "robot_photo":
+      return `${ind}photo();\n`;
     case "robot_speed":
       return `${ind}setSpeed(${n(f.N, 15)});\n`;
     case "robot_pick_up":
@@ -361,6 +386,8 @@ function statement(b: B, ind: string): string {
       return `${ind}wait(${n(f.N)});\n`;
     case "robot_wait_wave":
       return `${ind}waitForWave();\n`;
+    case "robot_wait_button":
+      return `${ind}waitForButton(${f.BTN === "a" || f.BTN === "b" ? str(f.BTN) : ""});\n`;
     case "robot_repeat": {
       const v = "i" + (loopVar++ || "");
       return `${ind}for (let ${v} = 0; ${v} < ${Math.round(n(f.N, 1))}; ${v}++) {\n${body("DO")}${ind}}\n`;
@@ -389,10 +416,7 @@ export function migrateWorkspace<T>(workspace: T): T {
   return JSON.parse(text.replace(/"robot_wait_clap"/g, '"robot_wait_wave"').replace(/"clapped\(\)"/g, '"waved()"')) as T;
 }
 
-/** Student code saved before v1.2: the clap calls become the wave calls. */
-export function migrateCode(code: string): string {
-  return code.replace(/\bwaitForClap\(/g, "waitForWave(").replace(/\bwait_for_clap\(/g, "wait_for_wave(").replace(/\bclapped\(/g, "waved(");
-}
+export { migrateCode };
 
 /** Turns a saved workspace into JavaScript. Returns "" if there is no start block. */
 export function blocksToJs(workspace: unknown): string {

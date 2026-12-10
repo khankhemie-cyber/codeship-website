@@ -2,13 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { DEFAULT_LANG, MISSIONS, SEMESTERS, labsPerSemester, type GoalResult, type Lang, type Mission, type Program } from "./missions";
+import { DEFAULT_LANG, MISSIONS, checkMission, SEMESTERS, TIER_LABEL, buildClassSets, labsPerSemester, type GoalResult, type Lang, type Mission, type Program, type Tier } from "./missions";
 import { REFERENCE } from "./reference";
 import { EMPTY_WORKSPACE, blockIcon, blocksToJs, migrateCode, migrateWorkspace, type LabelMode } from "./robotBlocks";
 import Stage, { FLOOR } from "./Stage";
 import type { Frame, SoundEvent, Trace } from "./sim";
 import { Sim } from "./sim";
 import { Icon } from "../launchpad/icons";
+import { CLINIC_OFF, CLINIC_SETTINGS, readClinicProfile, writeClinicProfile, type ClinicProfile } from "@/lib/clinicProfile";
 import { deflateRaw, fromBase64Url, inflateRaw, toBase64Url } from "../shared/linkCodec";
 
 const RobotBlocksEditor = dynamic(() => import("./RobotBlocksEditor"), { ssr: false, loading: () => <div className="h-full bg-white" /> });
@@ -106,6 +107,8 @@ const iconBtn = `inline-flex h-9 w-9 items-center justify-center rounded-lg bord
 // ---------------------------------------------------------------- sound
 
 let audio: AudioContext | null = null;
+/** Clinic profile "sound off": nothing plays. */
+let soundOff = false;
 const NOTE_HZ: Record<string, number> = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, C2: 1046.5 };
 function tone(ac: AudioContext, at: number, freq: number, dur: number, type: OscillatorType, vol: number, glideTo?: number) {
   const o = ac.createOscillator();
@@ -132,6 +135,7 @@ function noise(ac: AudioContext, at: number, dur: number, vol: number) {
   src.start(at);
 }
 function sound(kind: SoundEvent["kind"] | "win", note?: string) {
+  if (soundOff) return;
   try {
     audio ??= new AudioContext();
     const ac = audio;
@@ -140,6 +144,9 @@ function sound(kind: SoundEvent["kind"] | "win", note?: string) {
       case "wave":
         // A soft whoosh as the hand passes the sensor.
         return tone(ac, now, 300, 0.25, "sine", 0.06, 600);
+      case "press":
+        // A short click, a little higher than the beep.
+        return tone(ac, now, 1320, 0.07, "square", 0.05);
       case "beep":
         return tone(ac, now, 880, 0.2, "square", 0.07);
       case "note":
@@ -226,13 +233,15 @@ type PlayerProps = {
   playKey: number;
   speed: number;
   setSpeed: (n: number) => void;
+  /** Clinic profile "slower pace": half speed is offered. */
+  slow?: boolean;
   result: GoalResult | null;
   onEnd: () => void;
   onNext: () => void;
   onDismiss: () => void;
 };
 
-function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNext, onDismiss }: PlayerProps) {
+function Player({ mission, trace, playKey, speed, setSpeed, slow, result, onEnd, onNext, onDismiss }: PlayerProps) {
   const idle = useMemo(() => new Sim(mission.world).frames[0], [mission]);
   const [t, setT] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -287,6 +296,8 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
     return pts;
   }, [frames, i]);
   const waveNow = Boolean(trace?.sounds.some((sd) => sd.kind === "wave" && t >= sd.t && t - sd.t < 0.8));
+  const pressSound = trace?.sounds.find((sd) => sd.kind === "press" && t >= sd.t && t - sd.t < 0.8);
+  const pressNow = pressSound?.button ?? null;
   const sn = frame.sensors;
   const end = trace?.endTime ?? 0;
   const atEnd = trace !== null && t >= end;
@@ -300,7 +311,7 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
   return (
     <div className="flex flex-col gap-3">
       <div className="relative rounded-2xl bg-[var(--rl-stage)] p-2 sm:p-3">
-        <Stage world={mission.world} scene={mission.scene} frame={frame} trail={trail} frames={trace?.frames} index={i} sounds={trace?.sounds} waveNow={waveNow} />
+        <Stage world={mission.world} scene={mission.scene} frame={frame} trail={trail} frames={trace?.frames} index={i} sounds={trace?.sounds} waveNow={waveNow} pressNow={pressNow} />
         {result?.ok && atEnd && (
           <>
             <Confetti />
@@ -362,7 +373,7 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
           {t.toFixed(1)} / {end.toFixed(1)}s
         </span>
         <div className="flex shrink-0 rounded-lg border border-[var(--rl-border)] p-0.5" role="group" aria-label="Speed">
-          {[1, 2, 4].map((s) => (
+          {(slow ? [0.5, 1, 2] : [1, 2, 4]).map((s) => (
             <button key={s} onClick={() => setSpeed(s)} aria-pressed={speed === s} className={`rounded-md px-2 py-0.5 text-xs font-bold ${speed === s ? "bg-[#D58401] text-[#001532]" : "text-[var(--rl-muted)] hover:text-[var(--rl-text)]"}`}>
               {s}×
             </button>
@@ -457,22 +468,28 @@ function DataView({ trace }: { trace: Trace | null }) {
 
 const SEMESTER_NAME: Record<string, string> = { S1: "Semester 1", S2: "Semester 2", S3: "Semester 3", S4: "Semester 4", Capstone: "Capstone" };
 
-/** "Semester 1 · Lab 2 of 4" for a mission. */
+/** "Semester 1 · Class 4 · Robot Lab 2 of 4 · Core" for a mission. */
 export function labLabel(m: Mission) {
   if (!m.semester) return "";
-  if (m.bonus) return `${SEMESTER_NAME[m.semester]} · Bonus for lab ${m.lab}`;
-  return `${SEMESTER_NAME[m.semester]} · Lab ${m.lab} of ${labsPerSemester(m.program)}`;
+  const lab = m.bonus && !m.tier ? `Bonus for Robot Lab ${m.lab}` : `Robot Lab ${m.lab} of ${labsPerSemester(m.program)}`;
+  return [SEMESTER_NAME[m.semester], m.classNo ? `Class ${m.classNo}` : "", lab, m.tier ? TIER_LABEL[m.tier] : ""].filter(Boolean).join(" · ");
 }
+
+const TIER_STYLE: Record<Tier, string> = {
+  core: "bg-[#001532]/85 text-white",
+  levelup: "bg-[#0F6F7C] text-white",
+  boss: "bg-[#B3261E] text-white",
+};
 
 function MissionGallery({ missions, current, done, onPick, onClose }: { missions: Mission[]; current: string; done: string[]; onPick: (m: Mission) => void; onClose: () => void }) {
   const programs = PROGRAMS.filter((p) => missions.some((m) => m.program === p));
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#000814]/70 p-3 backdrop-blur-sm sm:p-8" role="dialog" aria-modal="true" aria-label="Choose a mission">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#000814]/70 p-3 backdrop-blur-sm sm:p-8" role="dialog" aria-modal="true" aria-label="Choose a mission">
       <div className="w-full max-w-6xl rounded-2xl bg-[var(--rl-bg)] p-4 text-[var(--rl-text)] shadow-2xl ring-1 ring-[var(--rl-border)] sm:p-6">
         <div className="mb-5 flex items-start gap-3">
           <div>
             <h2 className="font-display text-2xl font-extrabold">Choose a mission</h2>
-            <p className="text-sm text-[var(--rl-muted)]">One mission for each Robot Lab class. The last one in each semester is the big challenge.</p>
+            <p className="text-sm text-[var(--rl-muted)]">Each Robot Lab class has up to three levels: Core, Level up and Boss. Pass one and move straight on. The star is the big challenge of the semester.</p>
           </div>
           <button onClick={onClose} className={`${iconBtn} ml-auto shrink-0`} aria-label="Close">
             <Icon name="x" />
@@ -481,7 +498,16 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
         {programs.map((p) => {
           const list = missions.filter((m) => m.program === p);
           const st = PROGRAM_STYLE[p];
-          const groups = p === "Everyone" ? [list] : SEMESTERS.map((sem) => list.filter((m) => m.semester === sem));
+          const ids = new Set(list.map((m) => m.id));
+          const sets = buildClassSets()
+            .filter((cs) => cs.program === p)
+            .map((cs) => ({ ...cs, missions: cs.missions.filter((x) => ids.has(x.mission.id)) }))
+            .filter((cs) => cs.missions.length);
+          // One group per semester, each a list of class sets (Everyone has a single plain group).
+          const groups: { semester?: string; fits?: string; sets: typeof sets }[] =
+            p === "Everyone"
+              ? [{ sets: [{ id: "free", program: p, semester: "S1", lab: 0, classNo: 0, title: "", members: [], tiered: false, missions: list.map((mission) => ({ mission })) }] }]
+              : SEMESTERS.map((sem) => ({ semester: sem, fits: list.find((m) => m.semester === sem)?.fits, sets: sets.filter((cs) => cs.semester === sem) }));
           return (
             <section key={p} className="mb-7" aria-label={st.label}>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider">
@@ -496,55 +522,71 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
                   </span>
                 )}
               </h3>
-              {groups.map((group, gi) =>
-                group.length ? (
+              {groups.map((group, gi) => {
+                const all = group.sets.flatMap((cs) => cs.missions.map((x) => x.mission));
+                const uniq = Array.from(new Set(all.map((m) => m.id)));
+                return uniq.length ? (
                   <div key={gi} className="mb-4">
-                    {group[0].semester && (
+                    {group.semester && (
                       <h4 className="mb-2 flex items-baseline gap-2 text-[13px] font-extrabold">
-                        {SEMESTER_NAME[group[0].semester]}
-                        <span className="font-semibold text-[var(--rl-muted)]">· {group[0].fits.replace(/^(S\d|Capstone) /, "")}</span>
+                        {SEMESTER_NAME[group.semester]}
+                        <span className="font-semibold text-[var(--rl-muted)]">· {group.fits?.replace(/^(S\d|Capstone) /, "")}</span>
                         <span className="ml-auto text-xs font-bold text-[var(--rl-muted)]">
-                          {group.filter((m) => done.includes(m.id)).length} of {group.length} done
+                          {uniq.filter((id) => done.includes(id)).length} of {uniq.length} done
                         </span>
                       </h4>
                     )}
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                      {group.map((m) => {
-                        const isDone = done.includes(m.id);
-                        const challenge = m.semester && !m.bonus && m.lab === labsPerSemester(m.program);
-                        return (
-                          <button
-                            key={m.id}
-                            onClick={() => onPick(m)}
-                            title={m.goal}
-                            className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--rl-surface)] text-left transition hover:-translate-y-0.5 hover:shadow-xl ${m.id === current ? "border-[#D58401] ring-2 ring-[#D58401]" : "border-[var(--rl-border)]"} ${focusRing}`}
-                          >
-                            <div className="relative p-1.5" style={{ background: st.colour }}>
-                              <div className="overflow-hidden rounded-md ring-1 ring-white/30">
-                                <Stage world={m.world} scene={m.scene} frame={new Sim(m.world).frames[0]} thumbnail />
-                              </div>
-                              {m.semester && (
-                                <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
-                                  {challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
-                                </span>
-                              )}
-                              {isDone && (
-                                <span className="absolute right-2.5 top-2.5 inline-flex items-center rounded-full bg-[#2EB84B] p-0.5 text-white shadow" aria-label="Done">
-                                  <Icon name="check" className="h-3.5 w-3.5" />
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-1 flex-col gap-0.5 p-2">
-                              <span className="font-display text-[13px] font-extrabold leading-tight">{m.title}</span>
-                              <span className="line-clamp-2 text-[11px] leading-snug text-[var(--rl-muted)]">{m.goal}</span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {group.sets.map((cs) => (
+                      <div key={cs.id} className="mb-3" data-testid={`class-set-${cs.id}`}>
+                        {cs.classNo > 0 && (
+                          <h5 className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs font-extrabold text-[var(--rl-muted)]">
+                            <span className="rounded-md bg-[var(--rl-hover)] px-1.5 py-0.5 text-[var(--rl-text)]">Class {cs.classNo}</span>
+                            <span>Robot Lab {cs.lab} of {labsPerSemester(cs.program)}</span>
+                            {cs.tiered && <span className="font-semibold">· {cs.title}</span>}
+                          </h5>
+                        )}
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                          {cs.missions.map(({ mission: m, tier }) => {
+                            const isDone = done.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                onClick={() => onPick(m)}
+                                title={m.goal}
+                                data-testid={`mission-${m.id}`}
+                                className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--rl-surface)] text-left transition hover:-translate-y-0.5 hover:shadow-xl ${m.id === current ? "border-[#D58401] ring-2 ring-[#D58401]" : "border-[var(--rl-border)]"} ${focusRing}`}
+                              >
+                                <div className="relative p-1.5" style={{ background: st.colour }}>
+                                  <div className="overflow-hidden rounded-md ring-1 ring-white/30">
+                                    <Stage world={m.world} scene={m.scene} frame={new Sim(m.world).frames[0]} thumbnail />
+                                  </div>
+                                  {m.semester && (
+                                    <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${tier ? TIER_STYLE[tier] : cs.tiered ? "bg-[#001532]/85 text-white" : m.challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
+                                      {tier ? TIER_LABEL[tier] : cs.tiered ? "Practice" : m.challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
+                                    </span>
+                                  )}
+                                  {tier && m.challenge && (
+                                    <span className="absolute left-2.5 top-8 rounded-full bg-[#F0D030] px-1.5 py-0.5 text-[10px] font-extrabold text-[#001532] shadow">★ Challenge</span>
+                                  )}
+                                  {isDone && (
+                                    <span className="absolute right-2.5 top-2.5 inline-flex items-center rounded-full bg-[#2EB84B] p-0.5 text-white shadow" aria-label="Done">
+                                      <Icon name="check" className="h-3.5 w-3.5" />
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-1 flex-col gap-0.5 p-2">
+                                  <span className="font-display text-[13px] font-extrabold leading-tight">{m.title}</span>
+                                  <span className="line-clamp-2 text-[11px] leading-snug text-[var(--rl-muted)]">{m.goal}</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ) : null,
-              )}
+                ) : null;
+              })}
             </section>
           );
         })}
@@ -574,6 +616,8 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const [result, setResult] = useState<GoalResult | null>(null);
   const [playKey, setPlayKey] = useState(0);
   const [speed, setSpeed] = useState(1);
+  const [clinic, setClinic] = useState<ClinicProfile>(CLINIC_OFF);
+  const [clinicOpen, setClinicOpen] = useState(false);
   const [tab, setTab] = useState<"hint" | "console" | "data" | "reference">("hint");
   const [showJs, setShowJs] = useState(false);
   const [notice, setNotice] = useState("");
@@ -583,8 +627,27 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const runId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pyReady = useRef(false);
+  /** Runs on the mission's other mats (Mission.variants), kept for the check. */
+  const extras = useRef<{ trace: Trace; error: string | null }[]>([]);
+  const ranProgram = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
   const theme = saved.theme;
+  soundOff = clinic.soundOff;
+  const labelMode: LabelMode = clinic.picturesOnly ? "icons" : saved.labels;
+  const visibleLangs = clinic.noTyping ? LANGS.filter((l) => l.id === "blocks") : LANGS;
+  // Clinic profile: read once on this device, and apply the pace and Blocks view.
+  useEffect(() => {
+    const p = readClinicProfile();
+    setClinic(p);
+    if (p.slowerPace) setSpeed(0.5);
+  }, []);
+  const changeClinic = (patch: Partial<ClinicProfile>) => {
+    const next = { ...clinic, ...patch };
+    setClinic(next);
+    writeClinicProfile(next);
+    if (patch.slowerPace !== undefined) setSpeed(next.slowerPace ? 0.5 : 1);
+    if (patch.noTyping && lang !== "blocks") open(mission, "blocks", saved);
+  };
   const dark = theme === "dark";
 
   const update = useCallback((patch: Partial<Saved>) => {
@@ -614,6 +677,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
         return;
       }
       setStatusText("");
+      extras.current = msg.extras ?? [];
       setError(msg.error);
       setTrace(msg.trace);
       setResult(null);
@@ -667,7 +731,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   function open(m: Mission, l: Lang, s: Saved = saved, override?: unknown) {
     setMission(m);
     setLang(l);
-    if (l === "blocks") setBlocks(migrateWorkspace(override ?? s.blocks[m.id] ?? EMPTY_WORKSPACE));
+    if (l === "blocks") setBlocks(migrateWorkspace(override ?? s.blocks[m.id] ?? m.blocksStarter ?? EMPTY_WORKSPACE));
     else setCode(typeof override === "string" ? migrateCode(override) : s.code[keyOf(m.id, l)] ?? m.starter[l]);
     setDocKey(`${m.id}:${l}:${Date.now()}`);
     setTrace(null);
@@ -707,12 +771,13 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
       setError('Snap blocks under "when Run is pressed". Only blocks joined to it will run.');
       return;
     }
+    ranProgram.current = program;
     const id = ++runId.current;
     setError(null);
     setResult(null);
     setTrace(null);
     setStatus(lang === "py" && !pyReady.current ? "loading" : "running");
-    worker.current?.postMessage({ type: "run", id, lang: lang === "py" ? "py" : "js", code: program, world: mission.world });
+    worker.current?.postMessage({ type: "run", id, lang: lang === "py" ? "py" : "js", code: program, world: mission.world, variants: mission.variants?.map((v) => v.world) });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(
       () => {
@@ -747,7 +812,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
     setStatus("done");
     setTrace((tr) => {
       if (tr) {
-        const r = mission.check(tr, mission.world);
+        const r = checkMission(mission, tr, extras.current, ranProgram.current);
         if (mission.id !== "sandbox") {
           setResult(r);
           if (r.ok) {
@@ -860,6 +925,26 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
           <button onClick={() => fileInput.current?.click()} className={iconBtn} aria-label="Open a file" title="Open a file">
             <Icon name="folderOpen" />
           </button>
+          <div className="relative">
+            <button onClick={() => setClinicOpen((v) => !v)} aria-expanded={clinicOpen} data-testid="clinic-button" className={pillBtn} title="Clinic profile: settings for this device">
+              <Icon name="check" /> <span className="sm:inline">Clinic</span>
+            </button>
+            {clinicOpen && (
+              <div role="group" aria-label="Clinic profile" data-testid="clinic-panel" className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-panel)] p-3 text-sm shadow-xl">
+                <p className="mb-2 font-extrabold">Clinic profile</p>
+                {CLINIC_SETTINGS.map((c) => (
+                  <label key={c.key} className="mb-2 flex items-start gap-2">
+                    <input type="checkbox" checked={clinic[c.key]} onChange={(e) => changeClinic({ [c.key]: e.target.checked })} data-testid={`clinic-${c.key}`} className="mt-1 h-4 w-4" />
+                    <span>
+                      <span className="font-bold">{c.label}</span>
+                      <span className="block text-xs text-[var(--rl-muted)]">{c.help}</span>
+                    </span>
+                  </label>
+                ))}
+                <p className="text-xs text-[var(--rl-muted)]">Saved on this device only.</p>
+              </div>
+            )}
+          </div>
           <button onClick={() => update({ theme: dark ? "light" : "dark" })} className={iconBtn} aria-label={dark ? "Light theme" : "Dark theme"} title={dark ? "Light theme" : "Dark theme"}>
             <Icon name={dark ? "sun" : "moon"} />
           </button>
@@ -890,7 +975,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
         <section aria-label="Program" className="flex h-[62vh] min-h-[340px] flex-col border-[var(--rl-border)] md:h-auto md:min-h-0 md:border-r">
           <div className="flex items-center gap-2 border-b border-[var(--rl-border)] bg-[var(--rl-panel)] pr-3">
             <div role="tablist" aria-label="Coding language" className="flex">
-              {LANGS.map((l) => (
+              {visibleLangs.map((l) => (
                 <button
                   key={l.id}
                   role="tab"
@@ -905,13 +990,32 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
                 </button>
               ))}
             </div>
+            {lang === "blocks" && mission.blocksStarter !== undefined && (
+              <button
+                onClick={() => {
+                  // Back to the program the mission came with (the bug is planted again).
+                  saveBlocks(mission.blocksStarter);
+                  setDocKey(`${mission.id}:blocks:${Date.now()}`);
+                  setTrace(null);
+                  setResult(null);
+                  setError(null);
+                  setStatus("idle");
+                }}
+                data-testid="robot-start-over"
+                title="Put the starting blocks back, the way the mission gave them"
+                className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--rl-border)] px-2 py-1 text-xs font-semibold text-[var(--rl-muted)] hover:bg-[var(--rl-hover)] hover:text-[var(--rl-text)] ${focusRing}`}
+              >
+                <Icon name="restart" className="h-3.5 w-3.5" /> Start over
+              </button>
+            )}
             {lang === "blocks" && (
-              <label className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-[var(--rl-muted)]" title="Block labels (for the adult): pictures only hides the words on every block">
+              <label className={`${mission.blocksStarter !== undefined ? "" : "ml-auto "}flex items-center gap-1.5 text-xs font-semibold text-[var(--rl-muted)]`} title="Block labels (for the adult): pictures only hides the words on every block">
                 <span className="hidden lg:inline">Labels</span>
                 <select
-                  value={saved.labels}
+                  value={labelMode}
                   onChange={(e) => update({ labels: e.target.value === "icons" ? "icons" : "words" })}
                   data-testid="robot-labels"
+                  disabled={clinic.picturesOnly}
                   aria-label="Block labels"
                   className={`rounded-md border border-[var(--rl-border)] bg-[var(--rl-editor)] px-1.5 py-1 text-xs text-[var(--rl-text)] ${focusRing}`}
                 >
@@ -920,11 +1024,11 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
                 </select>
               </label>
             )}
-            <span className={`${lang === "blocks" ? "" : "ml-auto "}hidden font-mono text-xs text-[var(--rl-muted)] sm:inline`}>{fileName}</span>
+            <span className={`${lang === "blocks" ? "" : "ml-auto "}hidden whitespace-nowrap font-mono text-xs text-[var(--rl-muted)] sm:inline`}>{fileName}</span>
           </div>
           <div className="min-h-0 flex-1">
             {lang === "blocks" ? (
-              <RobotBlocksEditor value={blocks} docKey={`${docKey}:${theme}:${saved.labels}`} dark={dark} mode={saved.labels} onChange={saveBlocks} />
+              <RobotBlocksEditor value={blocks} docKey={`${docKey}:${theme}:${labelMode}`} dark={dark} mode={labelMode} onChange={saveBlocks} />
             ) : (
               <RobotCodeEditor lang={lang} value={code} docKey={`${docKey}:${theme}`} dark={dark} onChange={saveCode} onRun={run} />
             )}
@@ -995,7 +1099,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
           )}
           {trace?.stoppedReason && status === "done" && <p className="rounded-xl bg-[var(--rl-surface)] px-3 py-2 text-sm text-[var(--rl-muted)] ring-1 ring-[var(--rl-border)]">{trace.stoppedReason}</p>}
 
-          <Player mission={mission} trace={trace} playKey={playKey} speed={speed} setSpeed={setSpeed} result={result} onEnd={onEnd} onNext={nextMission} onDismiss={() => setResult(null)} />
+          <Player mission={mission} trace={trace} playKey={playKey} speed={speed} setSpeed={setSpeed} slow={clinic.slowerPace} result={result} onEnd={onEnd} onNext={nextMission} onDismiss={() => setResult(null)} />
 
           <div className="overflow-hidden rounded-2xl border border-[var(--rl-border)] bg-[var(--rl-surface)]">
             <div role="tablist" className="flex overflow-x-auto border-b border-[var(--rl-border)] text-sm">

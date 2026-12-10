@@ -5,7 +5,7 @@
  * robot functions are put in their file's namespace for them.
  */
 
-import { PYTHON_NAMES, RobotError, Sim, TimeUp, robotApi, type World } from "./sim";
+import { PYTHON_NAMES, RobotError, Sim, migrateCode, TimeUp, robotApi, type World } from "./sim";
 import type { RunOutcome } from "./run";
 
 export type PyodideLike = {
@@ -15,9 +15,6 @@ export type PyodideLike = {
   setStderr: (opts: { batched: (s: string) => void }) => void;
   globals: { get: (name: string) => unknown };
 };
-
-/** Names from before curriculum v1.2, and what replaced them. */
-const RENAMED_PY: Record<string, string> = { wait_for_clap: "wait_for_wave", clapped: "waved" };
 
 export type PythonRunner = (code: string, world: World) => RunOutcome;
 
@@ -36,6 +33,10 @@ def run_robot_code(source):
     ns = {"__name__": "__main__", "__file__": FILENAME, "__builtins__": builtins}
     for name in _NAMES:
         ns[name] = getattr(robot, name)
+    _raw_rgb = ns["item_rgb"]
+    ns["item_rgb"] = lambda: tuple(_raw_rgb())
+    _raw_try = ns["try_code"]
+    ns["try_code"] = lambda code: _raw_try(code if isinstance(code, str) else "".join(str(d) for d in code))
     linecache.cache[FILENAME] = (len(source), None, source.splitlines(True), FILENAME)
     try:
         code = compile(source, FILENAME, "exec", dont_inherit=True)
@@ -95,12 +96,10 @@ export function createPythonRunner(py: PyodideLike): PythonRunner {
     robotError = "";
     let error: string | null = null;
     try {
-      error = run(code) ?? null;
+      error = run(migrateCode(code)) ?? null;
     } catch (err) {
       error = String((err as Error)?.message || err);
     }
-    // Curriculum v1.2: programs written before the change get pointed at the new names.
-    if (error) error = error.replace(/NameError: name '(wait_for_clap|clapped)' is not defined[^\n]*/, (_, name: string) => `NameError: name '${name}' is not defined. Did you mean ${RENAMED_PY[name]}()?`);
     const trace = sim.trace(stopped);
     const result = { trace, error: stopped ? null : error };
     sim = null;

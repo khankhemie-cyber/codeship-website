@@ -22,6 +22,7 @@ import { completeLevel, earnBadge, getProgress, starsFor, useProgress } from "@/
 import { ArcadeTopBar, Confetti, Modal, Pill, RewardLayer, Stars, celebrate } from "./arcade-kit";
 import { FREE_LEVELS, LockBadge, UnlockModal, useLevelAccess, usePaidLevels } from "./level-lock";
 import { Art, StarIcon } from "./art";
+import { TagTour } from "./tag-tour";
 
 /* ------------------------------------------------------------------ */
 /* Storage                                                              */
@@ -697,7 +698,31 @@ function Play({ index, level, onBack, onNext }: { index: number; level: StyleLev
   );
 }
 
+function PackSwitch({ pack, setPack }: { pack: "posters" | "tags"; setPack: (p: "posters" | "tags") => void }) {
+  const tabs: { id: "posters" | "tags"; label: string }[] = [
+    { id: "posters", label: "Launch posters" },
+    { id: "tags", label: "Tag Tour" },
+  ];
+  return (
+    <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pt-6 md:px-6" role="tablist" aria-label="Style Station packs">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={pack === t.id}
+          onClick={() => setPack(t.id)}
+          className={`focus-ring rounded-full border-2 px-4 py-2 text-sm font-bold ${pack === t.id ? "border-amber bg-amber text-navy" : "border-white/15 text-white hover:border-amber/60"}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function StyleStation() {
+  const [pack, setPack] = useState<"posters" | "tags">("posters");
   const [index, setIndex] = useState<number | null>(null);
   const [unlockAll, setUnlockAll] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -715,7 +740,10 @@ export function StyleStation() {
     <>
       <ArcadeTopBar title="Style Station" emoji="🎨" semester="Ship It! Arcade · HTML & CSS" />
       <RewardLayer />
-      {index === null || access.isLocked(index) ? (
+      <PackSwitch pack={pack} setPack={(p) => { setPack(p); setIndex(null); }} />
+      {pack === "tags" ? (
+        <TagTour />
+      ) : index === null || access.isLocked(index) ? (
         <LevelSelect
           onPick={setIndex}
           unlockAll={unlockAll && access.unlocked}

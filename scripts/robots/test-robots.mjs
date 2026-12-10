@@ -3,7 +3,7 @@
 // No browser.   npm run test:robots
 import "../blocks/ts-resolve.mjs";
 const { runJs } = await import("../../src/components/tools/robots/run.ts");
-const { MISSIONS, SEMESTERS, missionById } = await import("../../src/components/tools/robots/missions.ts");
+const { MISSIONS, SEMESTERS, missionById, checkMission } = await import("../../src/components/tools/robots/missions.ts");
 import fs from "node:fs";
 const { JS, LINE_FOLLOWER } = await import("./solutions.mjs");
 const { blocksToJs } = await import("../../src/components/tools/robots/robotBlocks.ts");
@@ -29,19 +29,52 @@ const PROJECTS = {
   Engineers: ["Password Strength Checker", "Smart Sorting AI", "Chatbot for Good", "Data Detective", "Innovation Challenge"],
 };
 const LABS = { Explorers: 4, Builders: 4, Developers: 6, Engineers: 6 };
+const { CLASS_SETS } = await import("../../src/components/tools/robots/classSets.ts");
+const { classNoFor, TIERS } = await import("../../src/components/tools/robots/kit.ts");
+const { buildClassSets } = await import("../../src/components/tools/robots/missions.ts");
 for (const [program, projects] of Object.entries(PROJECTS)) {
-  test(`${program}: ${LABS[program]} Robot Lab missions in each of S1 to S4 and the capstone`, () => {
-    // Bonus missions go with a lab and don't take a class of their own.
-    const list = MISSIONS.filter((m) => m.program === program && !m.bonus);
-    assert(list.length === LABS[program] * 5, `${list.length} missions`);
+  test(`${program}: every mission fits its curriculum project; S3, S4 and the capstone keep one mission per Robot Lab`, () => {
+    const list = MISSIONS.filter((m) => m.program === program);
     SEMESTERS.forEach((sem, i) => {
-      const found = list.filter((m) => m.semester === sem);
-      assert(found.length === LABS[program], `${sem}: ${found.length} missions`);
-      assert(found.map((m) => m.lab).join(",") === Array.from({ length: LABS[program] }, (_, k) => k + 1).join(","), `${sem}: labs ${found.map((m) => m.lab)}`);
+      const found = list.filter((m) => m.semester === sem && !m.bonus);
       for (const m of found) assert(m.fits.endsWith(projects[i]), `${m.id} fits "${m.fits}", curriculum project is "${projects[i]}"`);
+      // Exactly one big challenge a semester (where it sits in the tiers comes from the class sets).
+      const challenges = found.filter((m) => m.challenge);
+      assert(challenges.length === 1, `${sem}: challenge ${challenges.map((m) => m.id)}`);
+      // Semesters without written class sets (S3, S4, capstone) still have one mission for each Robot Lab, 1 to N.
+      if (!CLASS_SETS.some((s) => s.program === program && s.semester === sem)) {
+        assert(found.map((m) => m.lab).join(",") === Array.from({ length: LABS[program] }, (_, k) => k + 1).join(","), `${sem}: labs ${found.map((m) => m.lab)}`);
+      }
     });
   });
+  test(`${program}: class sets cover Robot Labs 1 to ${LABS[program]} of S1 and S2, with the right class numbers and no repeated tier`, () => {
+    for (const sem of ["S1", "S2"]) {
+      const sets = CLASS_SETS.filter((s) => s.program === program && s.semester === sem);
+      assert(sets.map((s) => s.lab).join(",") === Array.from({ length: LABS[program] }, (_, k) => k + 1).join(","), `${sem}: sets ${sets.map((s) => s.id)}`);
+      for (const s of sets) {
+        assert(s.classNo === classNoFor(program, s.lab), `${s.id}: class ${s.classNo}`);
+        const tiers = s.members.map((x) => x.tier);
+        assert(new Set(tiers).size === tiers.length && tiers.every((t) => TIERS.includes(t)), `${s.id}: tiers ${tiers}`);
+        assert(tiers.join() === TIERS.filter((t) => tiers.includes(t)).join(), `${s.id}: tiers are not in Core, Level up, Boss order`);
+        for (const x of s.members) assert(MISSIONS.some((m) => m.id === x.id), `${s.id}: no mission ${x.id}`);
+      }
+    }
+  });
 }
+test("class numbers: Explorers 2, 4, 6, 8; Builders 1, 3, 5, 7; Developers and Engineers 2 to 7 (curriculum v1.1 class order)", () => {
+  const nums = (p, n) => Array.from({ length: n }, (_, k) => classNoFor(p, k + 1)).join();
+  assert(nums("Explorers", 4) === "2,4,6,8" && nums("Builders", 4) === "1,3,5,7" && nums("Developers", 6) === "2,3,4,5,6,7" && nums("Engineers", 6) === "2,3,4,5,6,7", "class numbers");
+});
+test("every mission with a class set has a class number and a tier, and plays in at least one set picture", () => {
+  const shown = new Set(buildClassSets().flatMap((s) => s.missions.map((x) => x.mission.id)));
+  for (const m of MISSIONS) {
+    if (m.id === "sandbox") continue;
+    assert(shown.has(m.id), `${m.id} is in no class set`);
+    assert(m.classNo >= 1 && m.classNo <= 8, `${m.id}: class ${m.classNo}`);
+    if (CLASS_SETS.some((s) => s.members.some((x) => x.id === m.id))) assert(["core", "levelup", "boss"].includes(m.tier), `${m.id}: tier ${m.tier}`);
+  }
+  assert(missionById("egg-hunt").tier === "core" && missionById("egg-hunt").classNo === 8 && missionById("farm-rooster").classNo === 2 && missionById("dressing-name").classNo === 1 && missionById("control-crew").classNo === 2, "spot checks");
+});
 test("mission ids are unique and every mission has a solution", () => {
   const ids = MISSIONS.map((m) => m.id);
   assert(new Set(ids).size === ids.length, "duplicate id");
@@ -52,7 +85,9 @@ for (const m of MISSIONS) {
   test(`${m.id}: reference solution passes`, () => {
     const { trace, error } = runJs(JS[m.id], m.world);
     assert(!error, `error: ${error}`);
-    const r = m.check(trace, m.world);
+    // Missions with other mats (variants) must pass on every one of them.
+    const extras = (m.variants ?? []).map((v) => runJs(JS[m.id], v.world));
+    const r = checkMission(m, trace, extras, JS[m.id]);
     const f = trace.frames.at(-1);
     assert(r.ok, `${r.message} (robot at ${f.x},${f.y} h${f.heading}, dist ${f.sensors.distance}, drove ${trace.stats.distance.toFixed(1)})`);
   });
@@ -152,7 +187,7 @@ test("blocks: every Explorers and Builders level can be solved with blocks", () 
     assert(r.ok, `${id}: ${r.message}`);
   }
   // The other Explorers and Builders missions: their reference solution only uses what blocks can make.
-  const BLOCK_CALLS = new Set(["forward", "backward", "turnLeft", "turnRight", "setSpeed", "pickUp", "drop", "beep", "play", "led", "display", "penDown", "penUp", "spray", "record", "wait", "waitForWave", "obstacle", "lineLeft", "lineRight", "onLine", "light", "waved", "distance", "colour", "itemColour", "temperature", "power"]);
+  const BLOCK_CALLS = new Set(["forward", "backward", "turnLeft", "turnRight", "setSpeed", "pickUp", "drop", "beep", "play", "led", "display", "penDown", "penUp", "spray", "record", "wait", "waitForWave", "obstacle", "lineLeft", "lineRight", "onLine", "light", "waved", "distance", "colour", "itemColour", "temperature", "power", "photo", "driveFor"]);
   for (const m of MISSIONS.filter((x) => (x.program === "Explorers" || x.program === "Builders") && !STACKS[x.id])) {
     const calls = [...JS[m.id].matchAll(/([A-Za-z_]\w*)\s*\(/g)].map((x) => x[1]).filter((n) => n !== "for" && n !== "while" && n !== "if");
     const bad = calls.filter((n) => !BLOCK_CALLS.has(n));
@@ -268,8 +303,9 @@ test("wave: an old clap program still opens and runs (blocks and code are migrat
   assert(/waitForWave\(\);/.test(js) && /if \(waved\(\)\)/.test(js), js);
   assert(!/clap/.test(JSON.stringify(migrateWorkspace(old))), "workspace not migrated");
   assert(migrateCode("waitForClap();\nwait_for_clap()\nif clapped(): beep()") === "waitForWave();\nwait_for_wave()\nif waved(): beep()", "code not migrated");
-  const hint = runJs("waitForClap();", waveWorld([1])).error;
-  assert(/Did you mean waitForWave\(\)\?/.test(hint) && !/clap/i.test(hint.replace("waitForClap", "")), hint);
+  const out = runJs("waitForClap();\nbeep();", waveWorld([1]));
+  assert(out.error === null, out.error);
+  assert(out.trace.stats.beeps === 1, "old clap program did not run as a wave program");
 });
 
 // Pictures-only labels, like CODEship Blocks.
@@ -310,9 +346,12 @@ test("pictures: wave, pick up, object colour and repeat-until each have a differ
   assert(!RB.toolboxFor("words").contents.some((c) => c.cssconfig), "words mode changed");
 });
 
-test("Wave-code lock: an Engineers S1 bonus to lab 2; no other lab renumbered", () => {
+test("Wave-code lock: the Level up of Engineers S1 Robot Lab 2 (class 3)", () => {
   const s1 = MISSIONS.filter((m) => m.program === "Engineers" && m.semester === "S1");
-  assert(s1.map((m) => `${m.id}:${m.lab}${m.bonus ? "+" : ""}`).join(" ") === "deck-read:1 cave-length:2 wave-code-lock:2+ dock-digit:3 beach-strong:4 fort-lockout:5 treasure-vault:6", s1.map((m) => m.id + ":" + m.lab).join(" "));
+  // Class sets (v1.2 packs): GS1-R2 is the Wave-code lock (Core), Wave-sequence lock and Wave lockout.
+  const inSet = CLASS_SETS.find((x) => x.id === "GS1-R2");
+  assert(inSet.members.map((x) => `${x.id}:${x.tier}`).join(" ") === "wave-code-lock:core wave-sequence-lock:levelup wave-lockout:boss", JSON.stringify(inSet.members));
+  assert(missionById("wave-code-lock").lab === 2 && missionById("wave-code-lock").classNo === 3 && s1.length === 12, s1.map((m) => m.id + ":" + m.lab).join(" "));
   assert(missionById("wave-code-lock").title === "Wave-code lock", "title");
 });
 test("Wave-code lock: solved with blocks alone (nested if/else on waved(), unlock block)", () => {
@@ -328,6 +367,117 @@ test("Wave-code lock: solved with blocks alone (nested if/else on waved(), unloc
   const r = m.check(trace, m.world);
   assert(r.ok, r.message);
 });
+
+// ---- Curriculum v1.2 Wave 1: buttons A and B (like CyberPi), noisy colour in dim light, planted-bug blocks starter
+const buttonWorld = (presses) => ({ ...missionById("sandbox").world, presses, lightZones: [] });
+const PRESSES = [{ t: 2, button: "a" }, { t: 3, button: "b" }, { t: 5, button: "a" }];
+test("buttons: waitForButton(\"a\") waits for the next A press and gives its name", () => {
+  const { trace, error } = runJs('const b = waitForButton("a"); console.log(b); beep();', buttonWorld(PRESSES));
+  assert(!error, error);
+  const beep = trace.sounds.find((x) => x.kind === "beep");
+  assert(beep && beep.t >= 1.999 && beep.t < 2.5 && trace.log[0].text === "a", `beep at ${beep?.t}, log ${trace.log[0]?.text}`);
+  assert(trace.sounds.filter((x) => x.kind === "press").map((x) => `${x.button}@${x.t}`).join() === "a@2,b@3,a@5", "presses not on the timeline");
+});
+test("buttons: waitForButton(\"b\") skips A, and with no button it takes whichever comes first, one at a time", () => {
+  const b = runJs('console.log(waitForButton("b")); beep();', buttonWorld(PRESSES));
+  assert(b.trace.sounds.find((x) => x.kind === "beep").t >= 2.999, "B should be the press at 3 s");
+  const any = runJs("for (let i = 0; i < 4; i++) console.log(waitForButton() || 'none');", buttonWorld(PRESSES));
+  assert(any.trace.log.map((l) => l.text).join() === "a,b,a,none", any.trace.log.map((l) => l.text).join());
+});
+test("buttons: no more presses gives \"\" after a short wait and never hangs", () => {
+  const { trace, error } = runJs('console.log(JSON.stringify(waitForButton("a")));', buttonWorld([]));
+  assert(!error && trace.log[0].text === '""' && trace.endTime < 3, error ?? trace.log[0].text);
+});
+test("buttons: pressed() counts presses of one button; the other keeps its own count", () => {
+  const { trace, error } = runJs('wait(6); let a = 0, b = 0; while (pressed("a")) a++; while (pressed("b")) b++; console.log(a, b);', buttonWorld(PRESSES));
+  assert(!error && trace.log[0].text === "2 1", error ?? trace.log[0].text);
+  const upper = runJs('wait(6); console.log(pressed("A"));', buttonWorld(PRESSES));
+  assert(upper.trace.log[0].text === "true", "capital A should work too");
+});
+test("buttons: one program handles presses in any order (a countdown that B resets)", () => {
+  // "Two buttons": A counts down from 5, B resets to 5. Three worlds, three orders.
+  const program = `let n = 5; for (let i = 0; i < 400; i++) { if (pressed("a")) n--; if (pressed("b")) n = 5; wait(0.05); } console.log(n);`;
+  const want = { "a,a,b": "5", "b,a,a": "3", "a,b,a": "4" };
+  for (const [order, expect] of Object.entries(want)) {
+    const world = buttonWorld(order.split(",").map((button, k) => ({ t: 1 + k, button })));
+    const { trace, error } = runJs(program, world);
+    assert(!error && trace.log[0].text === expect, `${order}: ${trace.log[0]?.text ?? error}`);
+  }
+});
+test("buttons: a bad button name is explained", () => {
+  assert(/buttons "a" and "b"/.test(runJs('pressed("c");', buttonWorld([])).error), "no explanation");
+  assert(/buttons "a" and "b"/.test(runJs('waitForButton("x");', buttonWorld([])).error), "no explanation");
+});
+test("buttons: Python names, reference card and blocks (wait for button, button pressed) all match", () => {
+  assert(PYTHON_NAMES.wait_for_button === "waitForButton" && PYTHON_NAMES.pressed === "pressed", "python names");
+  assert(REFERENCE.some((r) => /waitForButton/.test(r.js) && /wait_for_button/.test(r.py)) && REFERENCE.some((r) => /pressed/.test(r.js)), "reference card");
+  const js = blocksToJs(ws(blk("robot_wait_button", { BTN: "a" }), blk("robot_wait_button", { BTN: "any" }), blk("robot_if", null, { COND: { block: blk("robot_sense", { S: 'pressed("b")' }) }, DO: { block: blk("robot_beep") } })));
+  assert(js === 'waitForButton("a");\nwaitForButton();\nif (pressed("b")) {\n  beep();\n}\n', JSON.stringify(js));
+  const { trace, error } = runJs(blocksToJs(ws(blk("robot_wait_button", { BTN: "b" }), blk("robot_beep"))), buttonWorld(PRESSES));
+  assert(!error && trace.sounds.find((x) => x.kind === "beep").t >= 2.999, error);
+  const icons = RB.withIcons(RB.BLOCK_DEFS, "icons");
+  const wait = icons.find((d) => d.type === "robot_wait_button");
+  assert(wait.args0[0].type === "field_image" && wait.args0[1].options.every((o) => typeof o[0] === "object"), "button block is not pictures-only ready");
+  const pics = icons.find((d) => d.type === "robot_sense").args0[1].options.map((o) => o[0].src);
+  assert(new Set(pics).size === pics.length, "two sense options share a picture");
+  assert(RB.toolboxFor("words").contents.find((c) => c.name === "Control").contents.some((b) => b.type === "robot_wait_button"), "not in the toolbox");
+});
+test("buttons: Free build has presses so a learner can try them (A at 2 s, B at 4 s, A at 6 s)", () => {
+  const { trace } = runJs("wait(7); console.log(pressed('a'), pressed('a'), pressed('a'), pressed('b'));", missionById("sandbox").world);
+  assert(trace.log[0].text === "true true false true", trace.log[0].text);
+});
+
+const dimWorld = (light, extra = {}) => ({ ...missionById("sandbox").world, lines: [], walls: [], presses: [], lightZones: [], light, dimColourBelow: 30, zones: [{ x: 0, y: 0, w: 160, h: 110, colour: "red" }], items: [{ id: "f", x: 142, y: 55, colour: "yellow" }], start: { x: 135, y: 55, heading: 0 }, ...extra });
+const reads = (code, world) => runJs(code, world).trace.log.map((l) => l.text);
+test("noisy colour: bright light reads true every time; dim light sometimes guesses a nearby colour", () => {
+  const code = "for (let i = 0; i < 200; i++) console.log(colour());";
+  const bright = reads(code, dimWorld(80));
+  assert(bright.every((c) => c === "red"), "bright light was noisy");
+  const dim = reads(code, dimWorld(10));
+  const wrong = dim.filter((c) => c !== "red");
+  assert(wrong.length >= 30 && wrong.length <= 90, `dim light: ${wrong.length} of 200 wrong`);
+  assert(wrong.every((c) => ["orange", "pink"].includes(c)), `wrong colours: ${new Set(wrong)}`);
+  const dark = reads(code, dimWorld(0)).filter((c) => c !== "red").length;
+  assert(dark > wrong.length, `darker should be noisier: ${dark} vs ${wrong.length}`);
+  assert(reads(code, dimWorld(30)).every((c) => c === "red"), "at the threshold it should not be noisy");
+});
+test("noisy colour: same run, same mistakes; the picture on screen stays true; worlds without the setting are never noisy", () => {
+  const code = "for (let i = 0; i < 60; i++) console.log(colour(), itemColour());";
+  assert(JSON.stringify(reads(code, dimWorld(10))) === JSON.stringify(reads(code, dimWorld(10))), "runs differ");
+  const { trace } = runJs(code, dimWorld(10));
+  assert(trace.frames.every((f) => f.sensors.colour === "red"), "a frame showed a noisy colour");
+  assert(reads(code, dimWorld(10, { dimColourBelow: undefined })).every((l) => l === "red yellow"), "world without dimColourBelow is noisy");
+  assert(!runJs("console.log(distance(), light());", dimWorld(10)).error, "other sensors affected");
+});
+test("noisy colour: itemColour() is noisy too, but \"none\" is never guessed; a majority of three readings beats single readings", () => {
+  const item = reads("for (let i = 0; i < 200; i++) console.log(itemColour());", dimWorld(5));
+  assert(item.some((c) => c !== "yellow") && item.every((c) => ["yellow", "orange", "white"].includes(c)), `${new Set(item)}`);
+  const none = reads("for (let i = 0; i < 100; i++) console.log(itemColour());", dimWorld(5, { start: { x: 20, y: 20, heading: 0 } }));
+  assert(none.every((c) => c === "none"), "none became a colour");
+  const majority = reads(`for (let i = 0; i < 100; i++) { const r = [colour(), colour(), colour()]; const best = r.sort((a, b) => r.filter((x) => x === b).length - r.filter((x) => x === a).length)[0]; console.log(best); }`, dimWorld(10));
+  const single = reads("for (let i = 0; i < 100; i++) console.log(colour());", dimWorld(10));
+  assert(majority.filter((c) => c !== "red").length < single.filter((c) => c !== "red").length, "majority of three did not help");
+});
+
+test("planted bug: Fix the robot opens with blocks already placed (one wrong turn), and swapping that block passes", () => {
+  const m = missionById("fix-robot-1");
+  assert(m.blocksStarter, "no blocks starter");
+  const buggy = blocksToJs(m.blocksStarter);
+  assert(buggy === "forward(50);\nturnLeft(90);\nforward(30);\n", JSON.stringify(buggy));
+  const first = runJs(buggy, m.world);
+  assert(!m.check(first.trace, m.world).ok && /wrong|up|other way/i.test(m.check(first.trace, m.world).message), "starter should fail with a nudge");
+  const fixed = JSON.parse(JSON.stringify(m.blocksStarter));
+  fixed.blocks.blocks[0].next.block.next.block.type = "robot_turn_right";
+  const { trace, error } = runJs(blocksToJs(fixed), m.world);
+  assert(!error && m.check(trace, m.world).ok, m.check(trace, m.world).message);
+  assert(m.tier === undefined && m.classNo === 8, `free practice in class 8: tier ${m.tier} class ${m.classNo}`);
+  assert(!MISSIONS.filter((x) => !["fix-robot-1", "egg-hunt-fix"].includes(x.id)).some((x) => x.blocksStarter), "only planted-bug missions have a blocks starter");
+  assert(!/clap/i.test(JSON.stringify(m)), "clap in the mission");
+});
+
+// Curriculum v1.2 Wave 2: the new class-pack missions (each in its own file, one section per program)
+const { v12 } = await import("./v12-checks.mjs");
+v12({ test, assert, runJs, missionById, MISSIONS, CLASS_SETS, blocksToJs, ws, blk, chain, JS, checkMission });
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

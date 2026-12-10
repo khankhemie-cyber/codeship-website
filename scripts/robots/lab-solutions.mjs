@@ -38,6 +38,23 @@ export const LAB_JS = {
   "farm-rooster": `forward(30); beep();`,
   "farm-backward": `forward(10); pickUp(); backward(55); drop();`,
   "farm-piglets": `beep(); beep(); beep(); beep(); beep();`,
+  "rooster-back": `forward(30); beep(); backward(30);`,
+  "hen-corner": `forward(40); turnLeft(90); forward(20); beep();`,
+  "wave-go": `waitForWave(); forward(30); beep();`,
+  "wave-back": `waitForWave(); forward(45); beep(); waitForWave(); backward(45);`,
+  "wave-code": `waitForWave(); waitForWave(); forward(55); beep(); beep();`,
+  "hay-wave": `waitForWave(); forward(10); pickUp(); backward(55); drop();`,
+  "two-bales": `forward(10); pickUp(); backward(55); drop(); forward(63); pickUp(); backward(65); drop();`,
+  "egg-hunt-fix": `forward(20); beep(); forward(20); beep(); forward(20); beep(); forward(35);`,
+  "light-song": `waitForWave(); led("red"); play("C"); led("blue"); play("D"); led("red"); play("C"); led("blue"); play("D");`,
+  "hello-three": `waitForWave(); for (let i = 0; i < 3; i++) { led("green"); play("C"); play("D"); play("E"); }`,
+  "feeling-spots": `forward(22); led("yellow"); play("E"); play("G"); forward(36); led("blue"); play("C");`,
+  "guess-feeling": `forward(45); led("yellow"); play("E"); play("G");`,
+  "wave-count-delivery": `waitForWave(); waitForWave(); forward(28); beep(); forward(28); beep(); forward(28); beep();`,
+  "three-waves": `for (let i = 0; i < 3; i++) { waitForWave(); forward(28); beep(); }`,
+  "concert-for-two": `waitForWave(); forward(55); play("C"); play("E"); play("G"); waitForWave(); forward(55); play("C"); play("E"); play("G");`,
+  "encore-code": `waitForWave(); waitForWave(); forward(55); for (let i = 0; i < 2; i++) { play("C"); play("E"); play("G"); }`,
+  "fix-robot-1": `forward(50); turnRight(90); forward(30);`,
   "music-hello": `play("C"); play("D"); play("E");`,
   "gym-steps": `forward(20); play("C"); forward(20); play("E"); forward(20); play("G");`,
   "party-surprise": `waitForWave(); led("red"); led("green"); beep();`,
@@ -53,6 +70,15 @@ export const LAB_JS = {
   "dressing-name": `display("Pixel");`,
   "rooftop-colours": `led("red"); wait(1); led("green"); wait(1); led("purple"); wait(1);`,
   "classroom-intro": `display("Pizza"); wait(1); play("G"); led("blue"); wait(1);`,
+  "mebot-hello-1": `display("Bolt"); led("blue"); forward(20); turnLeft(360); beep();`,
+  "mebot-hello-2": `display("Bolt"); led("blue"); wait(1); forward(20); play("C"); led("green"); beep();`,
+  "mebot-hello-3": `waitForWave(); display("Bolt"); led("blue"); forward(20); turnLeft(360); backward(20); beep();`,
+  "photo-spot-1": `forward(40); photo();`,
+  "photo-spot-2": `forward(30); photo(); forward(60); photo();`,
+  "photo-spot-3": `forward(25); photo(); forward(70); photo();`,
+  "shade-record": `record("light", light()); while (!(light() < 30)) { forward(2); } led("yellow"); record("light", light());`,
+  "go-outside-1": `if (light() >= 30) { forward(60); } else { led("yellow"); }`,
+  "go-outside-2": `if (light() >= 70) { forward(65); } else if (light() >= 30) { forward(40); } else { led("yellow"); }`,
   "meadow-shade": `while (!(light() < 30)) { forward(2); } led("yellow");`,
   "firefly-forest": `for (let i = 0; i < 22; i++) { forward(5); if (light() < 30) { play("C"); } }`,
   "owl-watch": `for (let i = 0; i < 66; i++) { forward(2); if (light() < 30) { penDown("purple"); } else { penUp(); } }`,
@@ -69,6 +95,69 @@ export const LAB_JS = {
   "control-crew": `let crew = 4; display(crew);`,
   "hangar-trip": `const trip = 50; forward(trip); wait(1); backward(trip);`,
   "lab-beacon": `function blink() { led("red"); wait(0.5); led("off"); wait(0.5); } blink(); blink(); blink();`,
+  "focus-pod-1": `function countdown() { let seconds = 5; while (seconds > 0) { display(seconds); beep(); wait(1); seconds = seconds - 1; } display("Go!"); } waitForWave(); countdown(); forward(40);`,
+  "focus-pod-2": `function countdown(n) { let seconds = n; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); } waitForWave(); countdown(3); waitForWave(); countdown(6); forward(40);`,
+  "focus-pod-3": `function countdown(n) { let seconds = n; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); } wait(3); let n = 0; while (waved()) { n = n + 1; } countdown(n); forward(40);`,
+  "reset-wave-1": `waitForWave(); let seconds = 5; while (seconds > 0) { display(seconds); wait(1); if (waved()) { seconds = 5; } else { seconds = seconds - 1; } } display("Go!");`,
+  "reset-wave-2": `waitForWave(); let seconds = 5; while (seconds > 0) { display(seconds); wait(1); if (waved()) { seconds = 5; } else { seconds = seconds - 1; } } display("Go!");`,
+  "serving-counter": `wait(7); let servings = 0; while (pressed("a")) { servings = servings + 1; } display(servings); wait(1); display(servings * 90);`,
+  "measuring-tape": `let before = distance(); console.log(before); forward(30); let after = distance(); console.log(after); console.log(before - after);`,
+  "measure-function": `function measure(cm) { let before = distance(); forward(cm); let after = distance(); console.log(before - after); } measure(10); measure(20); measure(30);`,
+  "measure-error": `function measure(cm) { let before = distance(); forward(cm); let after = distance(); console.log(before - after); console.log((before - after) - cm); } measure(10); measure(20); measure(30);`,
+  "snack-cart-1": `let speed = 20; let seconds = 3; console.log(speed * seconds); driveFor(seconds);`,
+  "snack-cart-2": `let far = 70; let speed = 20; driveFor(far / speed);`,
+  "snack-cart-3": `driveFor(2); wait(1); driveFor(2.5);`,
+  "wave-sequence-lock": `let ok = false;
+for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+  wait(3); let a = 0; while (waved()) a++;
+  wait(3); let b = 0; while (waved()) b++;
+  if (a === 2 && b === 3) { unlock(); forward(98); ok = true; } else { display("Wrong"); beep(); }
+}`,
+  "wave-lockout": `let wrong = 0;
+while (wrong < 3) {
+  wait(3); let n = 0; while (waved()) n++;
+  if (n === 3) { unlock(); forward(98); break; } else { beep(); wrong++; }
+}
+if (wrong >= 3) {
+  display("Locked"); wait(10);
+  while (waved()) { }
+  wait(3); let n = 0; while (waved()) n++;
+  if (n === 3) { unlock(); forward(98); }
+}`,
+  "hash-vault": `function toyHash(n) { return n * 5 + 2; }
+const stored = 57;
+let code = nextCode();
+while (code !== "") { if (toyHash(Number(code)) === stored) { unlock(); forward(98); break; } else { beep(); } code = nextCode(); }`,
+  "practice-vault-1": `let tries = 0; let done = false;
+for (let a = 1; a <= 5 && !done; a++) for (let b = 1; b <= 5 && !done; b++) for (let c = 1; c <= 5 && !done; c++) {
+  tries++; if (tryCode([a, b, c])) { done = true; display(tries); }
+}`,
+  "practice-vault-2": `const popular = [[1, 2, 3], [5, 5, 5], [4, 2, 1], [2, 2, 2], [3, 3, 3]];
+let tries = 0; let done = false;
+for (const code of popular) { tries++; if (tryCode(code)) { done = true; display(tries); break; } }
+for (let a = 1; a <= 5 && !done; a++) for (let b = 1; b <= 5 && !done; b++) for (let c = 1; c <= 5 && !done; c++) { tries++; if (tryCode([a, b, c])) { done = true; display(tries); } }`,
+  "colour-readings": `${GO_TO(70, 50, 180)}
+const names = ["blue paper", "green glass", "yellow plastic", "grey metal"]; const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); for (let k = 0; k < 5; k++) { const rgb = itemRgb(); record(names[i], rgb.join(",")); } }`,
+  "nearest-average": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [226, 205, 60], glass: [48, 152, 92], paper: [40, 72, 185], metal: [128, 128, 130] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 };
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }`,
+  "night-shift-1": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [226, 205, 60], glass: [48, 152, 92], paper: [40, 72, 185], metal: [128, 128, 130] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 }; const truth = ["paper", "glass", "plastic", "metal"];
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86]; let right = 0;
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); if (label === truth[i]) right++; pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }
+console.log(right);`,
+  "night-shift-2": `${GO_TO(70, 50, 180)}
+const avg = { plastic: [68, 62, 18], glass: [14, 46, 28], paper: [12, 22, 55], metal: [38, 38, 39] };
+const crateY = { plastic: 14, glass: 38, paper: 62, metal: 86 };
+function classify(rgb) { let best = "", bd = 1e9; for (const k in avg) { let d = 0; for (let i = 0; i < 3; i++) d += (rgb[i] - avg[k][i]) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+const rows = [14, 38, 62, 86];
+for (let i = 0; i < 4; i++) { goTo(41, rows[i]); face(180); const label = classify(itemRgb()); pickUp(); goTo(70, rows[i]); goTo(70, crateY[label]); goTo(127, crateY[label]); face(0); drop(); goTo(100, crateY[label]); }`,
   "bridge-signal": `function flash(colour) { led(colour); wait(0.5); led("off"); wait(0.2); } flash("red"); flash("green"); flash("blue");`,
   "depot-fuel": `function fuelFor(cm) { return cm * 2; } display(fuelFor(40)); forward(40);`,
   "boardwalk-toss": `toss(50);`,

@@ -5,12 +5,16 @@ import { LAB_JS } from "./lab-solutions.mjs";
 
 export const JS = {
   ...LAB_JS,
+  "egg-hunt-wave": `waitForWave(); forward(20); beep(); forward(20); beep(); forward(20); beep(); forward(35);`,
   "egg-hunt": `forward(20); beep(); forward(20); beep(); forward(20); beep(); forward(35);`,
   "wave-concert": `waitForWave(); forward(55); play("C"); play("E"); play("G");`,
   "coral-reef": `while (!obstacle()) { forward(2); } drop(); led("green");`,
   "snowy-igloo": `forward(50); turnLeft(90); forward(55); turnRight(90); forward(45);`,
   "paint-a-square": `penDown("red"); for (let i = 0; i < 4; i++) { forward(30); turnLeft(90); } penUp(); beep();`,
   "dance-party": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360);`,
+  "dance-caption": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360); display("Thanks for dancing!");`,
+  "dance-twice": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360); display("Hi again!"); led("green"); beep(); led("yellow"); turnLeft(360);`,
+  "train-record": `for (let i = 0; i < 72; i++) { forward(2); if (light() < 30) { led("yellow"); record("light", light()); } else { led("off"); } }`,
   "night-train": `for (let i = 0; i < 72; i++) { forward(2); if (light() < 30) { led("yellow"); } else { led("off"); } }`,
   "puppy-walk": `for (let lap = 0; lap < 2; lap++) { for (let i = 0; i < 4; i++) { forward(70); turnLeft(90); } }`,
   "bloom-garden": `forward(30); wait(1); turnLeft(90); forward(35); wait(1); turnRight(90); forward(50); wait(1);
@@ -20,6 +24,17 @@ turnRight(90); forward(35); turnLeft(90); forward(50); wait(1);`,
 function tick() { display(time); wait(1); time = time - 1; }
 while (time > 0) { tick(); }
 launch(); backward(35);`,
+  "rocket-log": `let time = 5;
+function tick() { display(time); console.log("T-minus", time); wait(1); time = time - 1; }
+while (time > 0) { tick(); }
+launch(); backward(35);`,
+  "rocket-alert": `let time = 5;
+function tick() { display(time); wait(1); time = time - 1; }
+function alert3() { play("C"); play("E"); play("G"); }
+while (time > 0) { tick(); }
+alert3(); launch(); backward(35);`,
+  "signal-loop": `function flash(colour) { led(colour); wait(0.5); led("off"); wait(0.2); }
+for (let i = 0; i < 3; i++) { flash("red"); flash("green"); flash("blue"); }`,
   "beach-toss": `const towels = 4; const length = 22; const d = towels * length; console.log("Distance:", d); toss(d);`,
   "mars-flag": `function smallest() { let m = 999; for (let i = 0; i < 3; i++) { m = Math.min(m, distance()); } return m; }
 while (smallest() > 14) { forward(2); }

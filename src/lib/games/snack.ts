@@ -34,7 +34,14 @@ export interface Snack {
 export type SnackAnswer = string | number | boolean;
 
 export interface SnackCase {
-  snack: Snack;
+  /** The snack handed to the function. Number levels ("Serving Maths") give `args` instead. */
+  snack?: Snack;
+  /** Arguments for a number function, like [90, 3] for servingTotal(90, 3). */
+  args?: unknown[];
+  /** Title for the case card when there is no snack. */
+  label?: string;
+  /** An extra check shown with the case files that does not count for stars. */
+  bonus?: boolean;
   expect: SnackAnswer;
   /** Mystery snack: hidden until the code has run. */
   hidden?: boolean;
@@ -68,7 +75,7 @@ export interface SnackLevel {
 
 export interface SnackRunPayload {
   code: string;
-  cases: { fn: string; snack: Snack; crew?: string }[];
+  cases: { fn: string; snack?: Snack; crew?: string; args?: unknown[] }[];
 }
 
 export interface SnackCaseResult {
@@ -147,8 +154,11 @@ export function runSnack(p: SnackRunPayload): SnackRun {
     }
     loops = 0;
     try {
-      const snack = JSON.parse(JSON.stringify(c.snack));
-      const got = c.crew === undefined ? f(snack) : f(snack, c.crew);
+      const got = c.args
+        ? f(...(JSON.parse(JSON.stringify(c.args)) as unknown[]))
+        : c.crew === undefined
+        ? f(JSON.parse(JSON.stringify(c.snack)))
+        : f(JSON.parse(JSON.stringify(c.snack)), c.crew);
       const type = typeof got;
       if (type === "string" || type === "number" || type === "boolean") results.push({ kind: "ok", got: got as SnackAnswer, type });
       else if (type === "undefined") results.push({ kind: "ok", got: null, type });
@@ -165,7 +175,7 @@ export function runSnack(p: SnackRunPayload): SnackRun {
 /* ------------------------------------------------------------------ */
 
 export function payloadFor(level: SnackLevel, code: string): SnackRunPayload {
-  return { code, cases: level.cases.map((c) => ({ fn: c.fn ?? level.fn, snack: c.snack, crew: c.crew })) };
+  return { code, cases: level.cases.map((c) => ({ fn: c.fn ?? level.fn, snack: c.snack, crew: c.crew, args: c.args })) };
 }
 
 export function formatAnswer(v: SnackAnswer | null | undefined) {
@@ -175,6 +185,7 @@ export function formatAnswer(v: SnackAnswer | null | undefined) {
 
 export interface CaseCheck {
   hidden: boolean;
+  bonus: boolean;
   pass: boolean;
   got: string;
   expect: string;
@@ -196,8 +207,8 @@ export function missingCalls(level: SnackLevel, code: string): string[] {
 
 export function checkCase(c: SnackCase, r: SnackCaseResult | undefined, fn: string): CaseCheck {
   const expect = formatAnswer(c.expect);
-  const who = c.snack.name;
-  const base = { hidden: !!c.hidden, expect };
+  const who = c.snack?.name ?? c.label ?? "this case";
+  const base = { hidden: !!c.hidden, bonus: !!c.bonus, expect };
   if (!r || r.kind === "missing")
     return { ...base, pass: false, got: "—", note: `I can’t find a function called ${fn}. Check its name is spelled exactly ${fn}.` };
   if (r.kind === "error") return { ...base, pass: false, got: "error", note: null, error: r.error };
@@ -228,8 +239,8 @@ export function scoreSnack(level: SnackLevel, run: SnackRun, code: string): Snac
   const checks = level.cases.map((c, i) => checkCase(c, run.results[i], c.fn ?? level.fn));
   const missing = missingCalls(level, code);
   const lines = countLines(code);
-  const visiblePass = !run.setupError && missing.length === 0 && checks.every((c) => c.hidden || c.pass);
-  const hiddenPass = !run.setupError && checks.every((c) => !c.hidden || c.pass);
+  const visiblePass = !run.setupError && missing.length === 0 && checks.every((c) => c.hidden || c.bonus || c.pass);
+  const hiddenPass = !run.setupError && checks.every((c) => !c.hidden || c.bonus || c.pass);
   let stars = 0;
   if (visiblePass) {
     stars = 1;

@@ -4,6 +4,7 @@
 //   npm run test:html-blocks
 import "../blocks/ts-resolve.mjs";
 const M = await import("../../src/components/tools/htmlblocks/model.ts");
+const { HTML_STARTERS } = await import("../../src/components/tools/htmlblocks/starters.ts");
 
 let failed = 0, passed = 0;
 function test(name, fn) {
@@ -249,6 +250,25 @@ test("picture bank: an artwork picture makes the right HTML, and saved files kee
   assert(M.pageHtml(p, page).includes('<img src="dog.webp" alt="A dog">'), M.pageHtml(p, page));
   assert(M.pageHtml(p, page, { images: "preview" }).includes('<img src="/art/1f415.webp" alt="A dog">'), "preview src");
   eq(M.parseProject(JSON.parse(JSON.stringify({ ...p, pages: [page] }))).pages[0].cards[1].image, "dog", "saved picture");
+});
+
+test("Builders starters: 7 pages, stages 1 and 2 only, round-trip through the saved-file check", () => {
+  eq(HTML_STARTERS.map((x) => x.id), ["s1-c2", "s1-c6", "s1-c8", "s2-c2", "s2-c4", "s2-c6", "s2-c8"], "starter ids");
+  for (const st of HTML_STARTERS) {
+    const p = st.build();
+    assert(p.stage === st.stage && st.stage <= 2, `${st.id}: stage`);
+    assert(st.core && st.levelup && st.boss, `${st.id}: three levels`);
+    const again = M.parseProject(JSON.parse(JSON.stringify(p)));
+    eq(again.pages[0].cards.map((c) => c.kind), p.pages[0].cards.map((c) => c.kind), `${st.id}: cards survive saving`);
+    eq(again.pages[0].styles.length, p.pages[0].styles.length, `${st.id}: styles survive saving`);
+    const kinds = p.pages[0].cards.concat(p.pages[0].styles).map((c) => c.kind);
+    assert(kinds.every((k) => M.paletteFor(st.stage).includes(k)), `${st.id}: only cards the semester has`);
+    const html = M.pageHtml(p, p.pages[0]);
+    assert(!/clap/i.test(html), `${st.id}: no clap`);
+  }
+  assert(M.pageHtml(HTML_STARTERS[1].build(), HTML_STARTERS[1].build().pages[0]).indexOf("<p>") < M.pageHtml(HTML_STARTERS[1].build(), HTML_STARTERS[1].build().pages[0]).indexOf("<h1>"), "scrambled page starts out of order");
+  const colours = HTML_STARTERS.find((x) => x.id === "s2-c8").build().pages[0].styles;
+  assert(colours.some((c) => M.readabilityWarning(c)), "My colours starts with a contrast warning to fix");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

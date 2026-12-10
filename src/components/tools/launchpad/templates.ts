@@ -1,6 +1,7 @@
 import type { Files } from "./lib";
+import { DEV_TEMPLATES } from "./devTemplates";
 
-export type TemplateId = "welcome" | "blank" | "rocket" | "colors" | "guess" | "todo" | "animation";
+export type TemplateId = "welcome" | "blank" | "rocket" | "colors" | "guess" | "todo" | "animation" | (typeof DEV_TEMPLATES)[number]["id"];
 
 export type Template = { id: TemplateId; files: Files };
 
@@ -397,4 +398,5 @@ export const TEMPLATES: Template[] = [
   { id: "guess", files: guess },
   { id: "todo", files: todo },
   { id: "animation", files: animation },
+  ...DEV_TEMPLATES.map((t) => ({ id: t.id as TemplateId, files: t.files })),
 ];

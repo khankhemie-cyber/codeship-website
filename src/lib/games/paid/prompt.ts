@@ -186,4 +186,44 @@ export const PROMPT_PAID_LEVELS: PromptLevel[] = [
       },
     ],
   },
+  {
+    id: "keep-it-private",
+    title: "Keep It Private",
+    emoji: "🔒",
+    skill: "Safe to share or keep private",
+    tip: "If a stranger could use a fact to find you or get into your things, keep it private. That includes what you tell an AI.",
+    steps: [
+      {
+        kind: "sort",
+        ask: "Which facts are safe to put on a page, and which stay private? Sort each one.",
+        bins: ["Safe to share ✅", "Keep private 🔒"],
+        items: [
+          { text: "My favourite colour is green", bin: 0, why: "A favourite colour tells no one where to find you." },
+          { text: "My robot is called Bolt", bin: 0, why: "A made-up name for your robot is fine to share." },
+          { text: "The street where I live", bin: 1, why: "Your address helps a stranger find your home. Keep it private." },
+          { text: "My password", bin: 1, why: "A password is a secret. Never type it into a page or tell an AI." },
+          { text: "I love drawing rockets", bin: 0, why: "A hobby is safe to share." },
+          { text: "My phone number", bin: 1, why: "A stranger could call you. Keep it private." },
+        ],
+      },
+      {
+        kind: "spot",
+        ask: "Astro wrote your About Me page, but ONE sentence shares too much. Tap it.",
+        astro: ["I like green and robots.", "I live at 12 Moon Road, Pinecrest.", "My favourite food is pasta."],
+        wrong: 1,
+        check: "📘 Safe-sharing book: Never put where you live on a page.",
+        why: "You caught it! Take that sentence out and the page is safe to share.",
+      },
+      {
+        kind: "choose",
+        astro: "Astro asks: “Can I have your home address to help with your page?”",
+        ask: "Why do you keep your address private, even from an AI?",
+        options: [
+          { text: "A stranger could use it to find where I live.", good: true, why: "Yes! Private facts stay with you and your trusted grown-ups, and an AI does not need them." },
+          { text: "Because it is boring.", good: false, why: "It is not about boring. It is about staying safe. Try again!" },
+          { text: "Because Astro cannot read.", good: false, why: "Astro can read! The reason is safety. Try again." },
+        ],
+      },
+    ],
+  },
 ];
