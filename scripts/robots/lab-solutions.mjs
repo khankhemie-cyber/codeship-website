@@ -95,7 +95,7 @@ export const LAB_JS = {
   "control-crew": `let crew = 4; display(crew);`,
   "hangar-trip": `const trip = 50; forward(trip); wait(1); backward(trip);`,
   "lab-beacon": `function blink() { led("red"); wait(0.5); led("off"); wait(0.5); } blink(); blink(); blink();`,
-  "focus-pod-1": `function countdown() { let seconds = 5; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); } waitForWave(); countdown(); forward(40);`,
+  "focus-pod-1": `function countdown() { let seconds = 5; while (seconds > 0) { display(seconds); beep(); wait(1); seconds = seconds - 1; } display("Go!"); } waitForWave(); countdown(); forward(40);`,
   "focus-pod-2": `function countdown(n) { let seconds = n; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); } waitForWave(); countdown(3); waitForWave(); countdown(6); forward(40);`,
   "focus-pod-3": `function countdown(n) { let seconds = n; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); } wait(3); let n = 0; while (waved()) { n = n + 1; } countdown(n); forward(40);`,
   "reset-wave-1": `waitForWave(); let seconds = 5; while (seconds > 0) { display(seconds); wait(1); if (waved()) { seconds = 5; } else { seconds = seconds - 1; } } display("Go!");`,

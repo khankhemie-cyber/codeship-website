@@ -24,8 +24,8 @@ function play(level, code) {
   return scoreFocus(level, runs, countLines(code));
 }
 
-test("10 levels, 5 free, catalog matches play order", () => {
-  eq(LEVELS.length, 10, "levels");
+test("11 levels (10 gadgets and Launch Guard), 5 free, catalog matches play order", () => {
+  eq(LEVELS.length, 11, "levels");
   eq(FOCUS_FREE_LEVELS.length, 5, "free levels");
   eq(LEVELS.map((l) => [l.id, l.title, l.concept]), FOCUS_CATALOG.map((c) => [c.id, c.title, c.concept]), "catalog");
 });

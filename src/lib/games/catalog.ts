@@ -29,6 +29,7 @@ export const FOCUS_CATALOG: CatalogEntry[] = [
   { id: "mode-switch", title: "Focus / Break Switch", concept: "Return values" },
   { id: "gadget-bugs", title: "Gadget Bug Hunt", concept: "Debugging" },
   { id: "habit-tracker", title: "Habit Tracker", concept: "Many variables" },
+  { id: "launch-guard", title: "Launch Guard", concept: "Guard with a boolean" },
 ];
 
 /** Snack Detective — Developers (Grades 4–5), Semester 2: conditionals, functions. */

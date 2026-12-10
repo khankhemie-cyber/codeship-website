@@ -25,6 +25,7 @@ const shownAt = (trace: Trace) => {
 };
 const countdownCheck = (want: string[], what: string) => (trace: Trace, world: World) => {
   const seen = shownAt(trace);
+  if (trace.stats.beeps < want.length - 1 && seen.length) return notYet(`Beep once each second of the count (${want.length - 1} beeps). ${trace.stats.beeps} so far.`);
   const first = world.waves[0] ?? 0;
   if (seen.length && seen[0].t < first - 0.01) return notYet("The screen changed before the wave. Wait for the wave first.");
   if (trace.stats.firstMoveAt >= 0 && trace.stats.firstMoveAt < first - 0.01) return notYet("The robot moved before the wave. Wait first.");
@@ -85,12 +86,12 @@ export const DEVELOPER_V12: Mission[] = [
     id: "focus-pod-1",
     title: "Focus pod countdown",
     story: { ...KAI, says: "When I wave, count me down from 5 so I can get focused. Then drive me into the focus pod. Write one function, countdown(), that shows 5 to 1, one per second, and then Go!" },
-    goal: 'Wait for the wave. Call countdown(): show 5, 4, 3, 2, 1 (one per second), then "Go!". Then drive 40 cm into the pod.',
-    hint: 'function countdown() { let seconds = 5; while (seconds > 0) { display(seconds); wait(1); seconds = seconds - 1; } display("Go!"); }  Then waitForWave(); countdown(); forward(40);',
+    goal: 'Wait for the wave. Call countdown(): show 5, 4, 3, 2, 1 (one per second, with a beep each time), then "Go!". Then drive 40 cm into the pod.',
+    hint: 'function countdown() { let seconds = 5; while (seconds > 0) { display(seconds); beep(); wait(1); seconds = seconds - 1; } display("Go!"); }  Then waitForWave(); countdown(); forward(40);',
     scene: POD_SCENE,
     world: podWorld([2]),
     check: countdownCheck(["5", "4", "3", "2", "1", "Go!"], "5, 4, 3, 2, 1, Go! One function did the whole count, and the wave started it."),
-    starter: starter("Focus pod countdown", 'function countdown() {\n  // show 5 to 1, one per second, then "Go!"\n}\nwaitForWave();\ncountdown();\nforward(40);\n', 'def countdown():\n    # show 5 to 1, one per second, then "Go!"\n    pass\n\nwait_for_wave()\ncountdown()\nforward(40)\n'),
+    starter: starter("Focus pod countdown", 'function countdown() {\n  // show 5 to 1, one per second, a beep each time, then "Go!"\n}\nwaitForWave();\ncountdown();\nforward(40);\n', 'def countdown():\n    # show 5 to 1, one per second, then "Go!"\n    pass\n\nwait_for_wave()\ncountdown()\nforward(40)\n'),
   }),
   DS1(2, {
     id: "focus-pod-2",

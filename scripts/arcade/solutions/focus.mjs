@@ -133,10 +133,44 @@ on("water", drink);
 on("stretch", move);
 on("reset", newDay);
 `,
+  "launch-guard": `let seconds = 5;
+let running = false;
+display("Press Start");
+
+function startCount() {
+  if (running) {
+    return;
+  }
+  running = true;
+  seconds = 5;
+  display(seconds);
+}
+
+function tick() {
+  if (!running) {
+    return;
+  }
+  seconds = seconds - 1;
+  if (seconds === 0) {
+    running = false;
+    display("Break time!");
+    beep();
+  } else {
+    display(seconds);
+  }
+}
+
+on("start", startCount);
+on("tick", tick);
+`,
 };
 
 /** Wrong answers that must NOT earn full marks: [level id, code, max stars]. */
 export const FOCUS_WRONG = [
+  // Launch Guard: a guard on tick but none on Start lets a second Start reset the count.
+  ["launch-guard", `let seconds = 5;\nlet running = false;\ndisplay("Press Start");\nfunction startCount() {\n  running = true;\n  seconds = 5;\n  display(seconds);\n}\nfunction tick() {\n  if (!running) {\n    return;\n  }\n  seconds = seconds - 1;\n  if (seconds === 0) {\n    running = false;\n    display("Break time!");\n    beep();\n  } else {\n    display(seconds);\n  }\n}\non("start", startCount);\non("tick", tick);\n`, 0],
+  // No guard reset after Break time!: Start would never work again.
+  ["launch-guard", `let seconds = 5;\nlet running = false;\ndisplay("Press Start");\nfunction startCount() {\n  if (running) {\n    return;\n  }\n  running = true;\n  seconds = 5;\n  display(seconds);\n}\nfunction tick() {\n  if (!running) {\n    return;\n  }\n  seconds = seconds - 1;\n  if (seconds === 0) {\n    display("Break time!");\n    beep();\n  } else {\n    display(seconds);\n  }\n}\non("start", startCount);\non("tick", tick);\n`, 1],
   ["store-it", `display("25 min");\n`, 1],
   ["tap-counter", `let tasks = 0;\ndisplay(tasks);\nfunction addTask() {\n  display(tasks + 1);\n}\non("plus", addTask);\n`, 0],
   ["reset-button", `let laps = 0;\ndisplay(laps);\nfunction addLap() {\n  laps = laps + 1;\n  display(laps);\n}\nfunction resetLaps() {\n  display(0);\n}\non("plus", addLap);\non("reset", resetLaps);\n`, 1],

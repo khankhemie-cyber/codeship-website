@@ -126,7 +126,8 @@ export function v12(t) {
   });
 
   test("Developers: focus pod, reset wave, measuring tape and snack cart explain wrong answers", () => {
-    nope("focus-pod-1", `function countdown() { let s = 5; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } countdown(); forward(40);`, /before the wave|Wait/i);
+    nope("focus-pod-1", `function countdown() { let s = 5; while (s > 0) { display(s); beep(); wait(1); s = s - 1; } display("Go!"); } countdown(); forward(40);`, /before the wave|Wait/i);
+    nope("focus-pod-1", `function countdown() { let s = 5; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } waitForWave(); countdown(); forward(40);`, /Beep once each second/);
     nope("focus-pod-2", `function countdown(n) { let s = n; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } waitForWave(); countdown(6); waitForWave(); countdown(3); forward(40);`, /screen showed/);
     nope("focus-pod-3", `function countdown(n) { let s = n; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } wait(3); countdown(3); forward(40);`, /waved|screen should show/);
     nope("reset-wave-1", `waitForWave(); let s = 5; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!");`, /starts the count over/);

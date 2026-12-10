@@ -141,4 +141,44 @@ export const FOCUS_PAID_LEVELS: FocusLevel[] = [
     watch: ["water", "stretch"],
     tools: [{ label: "show line", insert: 'display("💧 " + water + " · 🧘 " + stretch);\n' }, LET, FUNC, ON],
   },
+  {
+    id: "launch-guard",
+    title: "Launch Guard",
+    concept: "Guard with a boolean",
+    lesson:
+      "A boolean is true or false. Use one as a guard: let running = false; then if (running) { ... } only does the job while the gadget is running. A guard stops a button from doing something at the wrong time.",
+    example: "let ready = false;\n\nfunction go() {\n  if (ready) {\n    // only when ready\n  }\n}",
+    mission:
+      "The launch countdown must not start twice. Start begins at 5. Each tick takes 1 away. At 0, show Break time! and beep once. Ticks before Start do nothing. A second Start while counting does nothing. After Break time!, Start works again.",
+    buttons: [
+      { id: "start", label: "▶ Start" },
+      { id: "tick", label: "⏱ 1 second passes" },
+    ],
+    starter:
+      'let seconds = 5;\ndisplay("Press Start");\n\nfunction startCount() {\n  seconds = 5;\n  display(seconds);\n}\n\nfunction tick() {\n  seconds = seconds - 1;\n  if (seconds === 0) {\n    display("Break time!");\n    beep();\n  } else {\n    display(seconds);\n  }\n}\n\non("start", startCount);\non("tick", tick);\n',
+    par: 20,
+    hint:
+      "Add let running = false. In start: if (running) return; then set running = true. In tick: if (!running) return; and set running = false when the time is up.",
+    tests: [
+      { name: "No presses shows Press Start", events: [], expect: "Press Start" },
+      { name: "A tick before Start does nothing", events: ["tick"], expect: "Press Start" },
+      { name: "Start, tick, tick shows 3", events: ["start", "tick", "tick"], expect: "3" },
+      { name: "A second Start does not restart the count", events: ["start", "tick", "start", "tick"], expect: "3" },
+      { name: "Start then 5 ticks: Break time! and one beep", events: ["start", "tick", "tick", "tick", "tick", "tick"], expect: "Break time!", beeps: 1 },
+    ],
+    bonus: {
+      name: "Bonus: Start works again after Break time!",
+      events: ["start", "tick", "tick", "tick", "tick", "tick", "start"],
+      expect: "5",
+    },
+    watch: ["seconds", "running"],
+    tools: [
+      { label: "let running", insert: "let running = false;\n" },
+      { label: "if (running)", insert: "if (running) {\n  return;\n}\n" },
+      { label: "running = true", insert: "running = true;\n" },
+      IF,
+      DISPLAY,
+      BEEP,
+    ],
+  },
 ];
