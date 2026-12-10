@@ -16,8 +16,16 @@ export function v12(t) {
     "ES2-R2": "gym-steps:core feeling-spots:levelup guess-feeling:boss",
     "ES2-R3": "party-surprise:core wave-count-delivery:levelup three-waves:boss",
     "ES2-R4": "wave-concert:core concert-for-two:levelup encore-code:boss",
+    "BS1-R1": "mebot-hello-1:core mebot-hello-2:levelup mebot-hello-3:boss",
+    "BS1-R2": "rooftop-colours:core classroom-intro:levelup dance-party:boss",
+    "BS1-R3": "photo-spot-1:core photo-spot-2:levelup photo-spot-3:boss",
+    "BS1-R4": "dance-party:core dance-caption:levelup dance-twice:boss",
+    "BS2-R1": "meadow-shade:core shade-record:levelup firefly-forest:boss",
+    "BS2-R2": "firefly-forest:core owl-watch:levelup night-train:boss",
+    "BS2-R3": "owl-watch:core go-outside-1:levelup go-outside-2:boss",
+    "BS2-R4": "night-train:core train-record:levelup go-outside-2:boss",
   };
-  test("Explorers v1.2: every class set has Core, Level up and Boss as the class packs say (section 8)", () => {
+  test("v1.2 Explorers and Builders: every class set has Core, Level up and Boss as the class packs say (section 8)", () => {
     for (const [id, want] of Object.entries(SETS)) {
       const s = CLASS_SETS.find((x) => x.id === id);
       assert(s && s.members.map((x) => `${x.id}:${x.tier}`).join(" ") === want, `${id}: ${s?.members.map((x) => `${x.id}:${x.tier}`).join(" ")}`);
@@ -64,5 +72,35 @@ export function v12(t) {
     nope("three-waves", `waitForWave(); for (let i = 0; i < 3; i++) { forward(28); beep(); }`, /wait inside the repeat/);
     nope("concert-for-two", `waitForWave(); forward(110); play("C"); play("E"); play("G");`, /second spotlight before|notes in spotlight 1/);
     nope("encore-code", `waitForWave(); forward(55); play("C"); play("E"); play("G"); play("C"); play("E"); play("G");`, /two waves/);
+  });
+
+
+  // ---------------------------------------------------------------- Builders
+  test("Builders S1: Me-Bot hello, photo spots and the dance stretches explain wrong answers", () => {
+    nope("mebot-hello-1", `led("blue"); display("Bolt"); forward(20); turnLeft(360); beep();`, /different order/);
+    nope("mebot-hello-1", `display("Bolt"); led("blue"); forward(20); turnLeft(180); beep();`, /all the way round/);
+    nope("mebot-hello-2", `display("Bolt"); led("blue"); forward(20); beep();`, /7 or more/);
+    nope("mebot-hello-2", `display("Bolt"); led("blue"); forward(20); play("C"); led("green"); beep(); play("D");`, /wait/);
+    nope("mebot-hello-3", `display("Bolt"); waitForWave(); forward(20); turnLeft(360); beep();`, /moved before the wave|start square/);
+    nope("mebot-hello-3", `waitForWave(); led("blue"); forward(20); beep();`, /Not back on the start square/);
+    nope("mebot-hello-3", `waitForWave(); led("blue"); turnLeft(90); beep();`, /facing a different way/);
+    nope("photo-spot-1", `photo(); forward(40);`, /not on the spot/);
+    nope("photo-spot-2", `forward(30); photo();`, /spot 2/);
+    nope("photo-spot-3", `forward(25); photo(); forward(35); photo(); forward(35); photo();`, /No faces in photos/);
+    nope("dance-caption", `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360);`, /caption/);
+    nope("dance-twice", `display("Hi"); led("blue"); beep(); led("purple"); turnLeft(360); beep(); led("blue"); turnLeft(360);`, /different|colour/);
+  });
+  test("Builders S2: shade readings, Go outside? on every mat, and the train logbook", () => {
+    nope("shade-record", `while (!(light() < 30)) { forward(2); } led("yellow");`, /twice/);
+    nope("shade-record", `record("light", light()); while (!(light() < 30)) { forward(2); } led("yellow"); record("light", 99);`, /darker/);
+    nope("go-outside-1", `forward(60);`, /dark: don't drive|dark/i);
+    nope("go-outside-1", `if (light() >= 30) { forward(60); }`, /dark/i);
+    nope("go-outside-2", `if (light() >= 30) { forward(65); } else { led("yellow"); }`, /umbrella spot/);
+    nope("train-record", `for (let i = 0; i < 72; i++) { forward(2); if (light() < 30) { led("yellow"); } else { led("off"); } }`, /No light reading from tunnel 1/);
+    const m = missionById("go-outside-2");
+    assert(m.variants.length === 2 && missionById("go-outside-1").variants.length === 1, "variants");
+    // The page replays only the first mat, so an unfinished set of runs must not pass.
+    const solo = runJs(JS["go-outside-2"], m.world);
+    assert(!checkMission(m, solo.trace, []).ok, "passed without running the other mats");
   });
 }

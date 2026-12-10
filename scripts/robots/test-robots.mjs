@@ -187,7 +187,7 @@ test("blocks: every Explorers and Builders level can be solved with blocks", () 
     assert(r.ok, `${id}: ${r.message}`);
   }
   // The other Explorers and Builders missions: their reference solution only uses what blocks can make.
-  const BLOCK_CALLS = new Set(["forward", "backward", "turnLeft", "turnRight", "setSpeed", "pickUp", "drop", "beep", "play", "led", "display", "penDown", "penUp", "spray", "record", "wait", "waitForWave", "obstacle", "lineLeft", "lineRight", "onLine", "light", "waved", "distance", "colour", "itemColour", "temperature", "power"]);
+  const BLOCK_CALLS = new Set(["forward", "backward", "turnLeft", "turnRight", "setSpeed", "pickUp", "drop", "beep", "play", "led", "display", "penDown", "penUp", "spray", "record", "wait", "waitForWave", "obstacle", "lineLeft", "lineRight", "onLine", "light", "waved", "distance", "colour", "itemColour", "temperature", "power", "photo", "driveFor"]);
   for (const m of MISSIONS.filter((x) => (x.program === "Explorers" || x.program === "Builders") && !STACKS[x.id])) {
     const calls = [...JS[m.id].matchAll(/([A-Za-z_]\w*)\s*\(/g)].map((x) => x[1]).filter((n) => n !== "for" && n !== "while" && n !== "if");
     const bad = calls.filter((n) => !BLOCK_CALLS.has(n));

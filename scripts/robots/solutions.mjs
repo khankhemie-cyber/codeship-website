@@ -12,6 +12,9 @@ export const JS = {
   "snowy-igloo": `forward(50); turnLeft(90); forward(55); turnRight(90); forward(45);`,
   "paint-a-square": `penDown("red"); for (let i = 0; i < 4; i++) { forward(30); turnLeft(90); } penUp(); beep();`,
   "dance-party": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360);`,
+  "dance-caption": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360); display("Thanks for dancing!");`,
+  "dance-twice": `display("Hi, I'm Bolt"); led("blue"); beep(); led("purple"); turnLeft(360); display("Hi again!"); led("green"); beep(); led("yellow"); turnLeft(360);`,
+  "train-record": `for (let i = 0; i < 72; i++) { forward(2); if (light() < 30) { led("yellow"); record("light", light()); } else { led("off"); } }`,
   "night-train": `for (let i = 0; i < 72; i++) { forward(2); if (light() < 30) { led("yellow"); } else { led("off"); } }`,
   "puppy-walk": `for (let lap = 0; lap < 2; lap++) { for (let i = 0; i < 4; i++) { forward(70); turnLeft(90); } }`,
   "bloom-garden": `forward(30); wait(1); turnLeft(90); forward(35); wait(1); turnRight(90); forward(50); wait(1);

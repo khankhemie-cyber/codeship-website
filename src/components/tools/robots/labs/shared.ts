@@ -61,3 +61,31 @@ export function screenSeq(trace: Trace): string[] {
 }
 /** Beeps heard while the robot was inside a zone. */
 export const beepsIn = (trace: Trace, z: Zone) => trace.sounds.filter((s) => s.kind === "beep" && inZone(spotAt(trace, s.t), z)).length;
+
+/**
+ * What the robot did, in order: each screen text, light colour, sound and
+ * start of a drive or turn, and each pause of a second or more. A rough count
+ * of the blocks a learner used ("7 or more blocks").
+ */
+export function steps(trace: Trace): { t: number; kind: "screen" | "light" | "sound" | "move" | "wait" }[] {
+  const out: { t: number; kind: "screen" | "light" | "sound" | "move" | "wait" }[] = [];
+  let prev = trace.frames[0];
+  let movingSince = -1;
+  let idleFrom = 0;
+  for (let i = 1; i < trace.frames.length; i++) {
+    const f = trace.frames[i];
+    const moved = Math.abs(f.x - prev.x) > 0.05 || Math.abs(f.y - prev.y) > 0.05 || f.heading !== prev.heading;
+    const changed = moved || f.display !== prev.display || f.led !== prev.led;
+    if (f.display !== prev.display && f.display) out.push({ t: f.t, kind: "screen" });
+    if (f.led !== prev.led && f.led !== "off") out.push({ t: f.t, kind: "light" });
+    if (moved && movingSince < 0) out.push({ t: f.t, kind: "move" });
+    movingSince = moved ? f.t : -1;
+    if (changed) {
+      if (f.t - idleFrom >= 0.99 && i > 1) out.push({ t: idleFrom, kind: "wait" });
+      idleFrom = f.t;
+    }
+    prev = f;
+  }
+  for (const s of trace.sounds) if (s.kind === "beep" || s.kind === "note") out.push({ t: s.t, kind: "sound" });
+  return out.sort((a, b) => a.t - b.t);
+}

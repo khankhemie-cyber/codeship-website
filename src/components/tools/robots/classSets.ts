@@ -57,15 +57,15 @@ export const CLASS_SETS: ClassSet[] = [
   set("Explorers", "S2", 3, "Wave-count delivery", [core("party-surprise"), up("wave-count-delivery"), boss("three-waves")]),
   set("Explorers", "S2", 4, "Personal delivery", [core("wave-concert"), up("concert-for-two"), boss("encore-code")]),
   // ---- Builders S1 · All About Me Page
-  set("Builders", "S1", 1, "Meet the robot", [core("dressing-name"), boss("classroom-intro")]),
+  set("Builders", "S1", 1, "Meet the robot", [core("mebot-hello-1"), up("mebot-hello-2"), boss("mebot-hello-3")], ["dressing-name"]),
   set("Builders", "S1", 2, "Hello light and sound", [core("rooftop-colours"), up("classroom-intro"), boss("dance-party")]),
-  set("Builders", "S1", 3, "Photo for the page"),
-  set("Builders", "S1", 4, "Demo", [core("dance-party")]),
+  set("Builders", "S1", 3, "Robot photo spot", [core("photo-spot-1"), up("photo-spot-2"), boss("photo-spot-3")]),
+  set("Builders", "S1", 4, "Demo", [core("dance-party"), up("dance-caption"), boss("dance-twice")]),
   // ---- Builders S2 · Weather Helper
-  set("Builders", "S2", 1, "Read the light sensor", [core("meadow-shade"), boss("firefly-forest")]),
+  set("Builders", "S2", 1, "Read the light sensor", [core("meadow-shade"), up("shade-record"), boss("firefly-forest")]),
   set("Builders", "S2", 2, "If dark, then lights on", [core("firefly-forest"), up("owl-watch"), boss("night-train")]),
-  set("Builders", "S2", 3, "Two conditions", [core("owl-watch")]),
-  set("Builders", "S2", 4, "Film it for the page", [core("night-train")]),
+  set("Builders", "S2", 3, "Go outside?", [core("owl-watch"), up("go-outside-1"), boss("go-outside-2")]),
+  set("Builders", "S2", 4, "Film it for the page", [core("night-train"), up("train-record"), boss("go-outside-2")]),
   // ---- Developers S1 · Homework Timer & Focus Tool
   set("Developers", "S1", 1, "Variables on the screen", [core("control-crew"), up("hangar-trip")]),
   set("Developers", "S1", 2, "Button A runs a function", [core("lab-beacon"), boss("bridge-signal")]),

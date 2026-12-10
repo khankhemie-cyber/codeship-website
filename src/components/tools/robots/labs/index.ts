@@ -10,6 +10,8 @@
 import { EXPLORER_LABS as EXPLORER_BASE } from "./explorers";
 import { EXPLORER_V12 } from "./explorers12";
 export const EXPLORER_LABS = [...EXPLORER_BASE, ...EXPLORER_V12];
-export { BUILDER_LABS } from "./builders";
+import { BUILDER_LABS as BUILDER_BASE } from "./builders";
+import { BUILDER_V12 } from "./builders12";
+export const BUILDER_LABS = [...BUILDER_BASE, ...BUILDER_V12];
 export { DEVELOPER_LABS } from "./developers";
 export { ENGINEER_LABS, WAVE_ROUNDS } from "./engineers";
