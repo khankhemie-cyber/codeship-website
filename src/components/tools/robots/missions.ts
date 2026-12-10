@@ -6,7 +6,7 @@
  */
 
 import { base, inZone, itemAt, last, notYet, numbersIn, pass, sweptAround, type Mission, type Zone, type Lang, type Program, type Pt, SEMESTERS } from "./kit";
-import { EXPLORER_LABS, BUILDER_LABS, DEVELOPER_LABS, ENGINEER_LABS } from "./labs";
+import { EXPLORER_LABS, BUILDER_LABS, DEVELOPER_LABS, ENGINEER_LABS } from "./labs/index";
 
 export * from "./kit";
 // ---------------------------------------------------------------- missions

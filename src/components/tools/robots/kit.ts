@@ -52,6 +52,25 @@ export type Scene = {
   follower?: "puppy";
 };
 
+/** Every class set has up to three tiers; a learner who passes one moves straight on. */
+export type Tier = "core" | "levelup" | "boss";
+export const TIERS: Tier[] = ["core", "levelup", "boss"];
+export const TIER_LABEL: Record<Tier, string> = { core: "Core", levelup: "Level up", boss: "Boss" };
+
+/**
+ * The class of the semester that Robot Lab number `lab` falls in (curriculum
+ * v1.1 class order). Explorers alternate screen and robot classes, starting
+ * with a screen class (Robot Labs in classes 2, 4, 6, 8). Builders start with
+ * the robot (1, 3, 5, 7). Developers and Engineers run Robot Labs in classes
+ * 2 to 7, between a screen class 1 and the finish-and-present class 8.
+ */
+export function classNoFor(program: Program, lab: number): number {
+  if (program === "Explorers") return lab * 2;
+  if (program === "Builders") return lab * 2 - 1;
+  if (program === "Developers" || program === "Engineers") return lab + 1;
+  return 0;
+}
+
 export type Semester = "S1" | "S2" | "S3" | "S4" | "Capstone";
 export const SEMESTERS: Semester[] = ["S1", "S2", "S3", "S4", "Capstone"];
 
@@ -75,6 +94,23 @@ export type Mission = {
   story?: Story;
   /** Which Robot Lab class of the semester this mission is for (1 to 4, or 1 to 6). */
   lab?: number;
+  /**
+   * The class of the 8-week semester this mission's Robot Lab set is taught in
+   * (1 to 8). Explorers: 2, 4, 6, 8. Builders: 1, 3, 5, 7. Developers and
+   * Engineers: 2 to 7. Set from the class sets (classSets.ts).
+   */
+  classNo?: number;
+  /** Where it sits in its class set: Core, Level up or Boss (curriculum v1.2). */
+  tier?: Tier;
+  /** This is the semester's big challenge (the last lab). */
+  challenge?: boolean;
+  /**
+   * Blocks already on the workspace when the mission opens in Blocks (Blockly
+   * workspace JSON, like a saved project). Used for planted-bug missions: the
+   * child finds and fixes the bug. Opening a mission never overwrites work the
+   * child has already saved.
+   */
+  blocksStarter?: unknown;
   /**
    * A bonus mission that goes with lab `lab` (it doesn't take a class of its
    * own, so the other labs keep their numbers).
