@@ -130,6 +130,8 @@ type Props = {
   sounds?: SoundEvent[];
   /** A hand is waving in front of the robot (curriculum v1.2: replaces the clap). */
   waveNow?: boolean;
+  /** A friend is pressing this button (A or B) on the robot. */
+  pressNow?: "a" | "b" | null;
   /** Show the distance beam and line-sensor dots. */
   showSensors?: boolean;
   /** Small, static (mission-card thumbnail). */
@@ -2224,7 +2226,7 @@ function label(ctx: C, text: string, x: number, y: number, s: number, dark = fal
 
 const NOTE_COLOUR: Record<Note, string> = { C: "#E53935", D: "#FB8C00", E: "#FDD835", F: "#43A047", G: "#1E88E5", A: "#5E35B1", B: "#D81B60", C2: "#E53935" };
 
-export default function Stage({ world, scene, frame, trail = [], frames, index = 0, sounds = [], waveNow = false, showSensors = true, thumbnail = false }: Props) {
+export default function Stage({ world, scene, frame, trail = [], frames, index = 0, sounds = [], waveNow = false, pressNow = null, showSensors = true, thumbnail = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [, setBoxWidth] = useState(0);
@@ -2522,6 +2524,37 @@ export default function Stage({ world, scene, frame, trail = [], frames, index =
       ctx.lineWidth = 4;
       ctx.strokeText("WAVE!", 10, 10);
       ctx.fillText("WAVE!", 10, 10);
+    }
+    if (pressNow) {
+      // A finger presses button A or B on top of the robot (CyberPi has the same two buttons).
+      const r = Math.max(11, 4.2 * s);
+      const bx = frame.x * s + (pressNow === "a" ? -r * 1.15 : r * 1.15);
+      const by = frame.y * s - ROBOT_RADIUS[world.robot] * s - r * 1.4;
+      const squash = 0.88 + Math.abs(Math.sin(performance.now() / 70)) * 0.12;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(1, squash);
+      ctx.fillStyle = "#F0D030";
+      ctx.strokeStyle = "#010F2A";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = `900 ${Math.round(r * 1.2)}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#010F2A";
+      ctx.fillText(pressNow.toUpperCase(), bx, by + 1);
+      ctx.font = `900 ${Math.max(16, 6 * s)}px system-ui, sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#D58401";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 4;
+      ctx.strokeText(`BUTTON ${pressNow.toUpperCase()}!`, 10, 10);
+      ctx.fillText(`BUTTON ${pressNow.toUpperCase()}!`, 10, 10);
     }
   });
 

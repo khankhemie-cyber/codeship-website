@@ -31,8 +31,10 @@ export const REFERENCE: RefEntry[] = [
   { group: "Sense", js: "temperature()", py: "temperature()", does: "Temperature under the robot, in °C." },
   { group: "Sense", js: "power()", py: "power()", does: "Watts the solar farm makes right now." },
   { group: "Sense", js: "waved()", py: "waved()", does: "true once for each hand wave in front of the robot. Count them!" },
+  { group: "Sense", js: 'pressed("a")', py: 'pressed("a")', does: 'true once for each press of button "a" (or "b"), like the buttons on a CyberPi. Count the presses!' },
   { group: "Sense", js: "nextCode()", py: "next_code()", does: 'The next passcode a visitor types, or "" when nobody is left.' },
   { group: "Sense", js: "nextMessage()", py: "next_message()", does: 'The next chat message sent to the robot, or "" at the end.' },
   { group: "Wait", js: "wait(seconds)", py: "wait(seconds)", does: "Pause." },
+  { group: "Wait", js: 'waitForButton("a")', py: 'wait_for_button("a")', does: 'Pause until someone presses button "a" (or "b"). With nothing in the brackets it waits for either one and tells you which.' },
   { group: "Wait", js: "waitForWave()", py: "wait_for_wave()", does: "Pause until someone waves a hand in front of the robot." },
 ];

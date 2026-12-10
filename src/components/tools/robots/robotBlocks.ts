@@ -53,7 +53,10 @@ const SENSE_OPTIONS: [string, string][] = [
   ["it is dark", "light() < 30"],
   ["it is bright", "light() >= 30"],
   ["a hand waved", "waved()"],
+  ["button A pressed", 'pressed("a")'],
+  ["button B pressed", 'pressed("b")'],
 ];
+const BUTTON_OPTIONS: [string, string][] = [["A", "a"], ["B", "b"], ["A or B", "any"]];
 
 const num = (name: string, value: number, min = 0, max = 500) => ({ type: "field_number", name, value, min, max, precision: 0.5 });
 
@@ -82,6 +85,7 @@ export const BLOCK_DEFS: Json[] = [
 
   { type: "robot_wait", message0: "wait %1 seconds", args0: [num("N", 1, 0, 60)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_wait_wave", message0: "wait for a wave", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control, tooltip: "Wait until someone waves a hand in front of the robot." },
+  { type: "robot_wait_button", message0: "wait for button %1", args0: [{ type: "field_dropdown", name: "BTN", options: BUTTON_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control, tooltip: "Wait until someone presses the button on the robot (A or B, like the buttons on CyberPi)." },
   { type: "robot_repeat", message0: "repeat %1 times", args0: [num("N", 4, 1, 500)], message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_forever", message0: "repeat forever", message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, colour: BLOCK_COLOURS.control },
   { type: "robot_until", message0: "repeat until %1", args0: [{ type: "input_value", name: "COND", check: "Boolean" }], message1: "%1", args1: [{ type: "input_statement", name: "DO" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.control },
@@ -112,6 +116,10 @@ const ICON_PATHS: Record<string, string> = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   // Same picture as the CODEship Blocks "Start on Wave" block: a hand waving at the sensor.
   wave: WAVE_SVG_BODY,
+  button: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  btnA: '<circle cx="12" cy="12" r="9.5"/><path d="M8 17l4-10 4 10M9.4 13.6h5.2"/>',
+  btnB: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 7v10h3a2.6 2.6 0 0 0 0-5.2H9.5m3 0a2.4 2.4 0 0 0 0-4.8h-3"/>',
+  btnAB: '<circle cx="7" cy="12" r="4.5"/><circle cx="17" cy="12" r="4.5"/>',
   gripper: '<path d="M12 2.5V7"/><path d="M6.5 7h11"/><path d="M6.5 7v4.5l3.5 4.5M17.5 7v4.5L14 16"/><circle cx="12" cy="18.5" r="2.5"/>',
   unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/><path d="M12 15v2"/>',
   box: '<path d="M12 3 3.5 7.2v9.6L12 21l8.5-4.2V7.2z"/><path d="M3.5 7.2 12 11.4l8.5-4.2M12 11.4V21"/>',
@@ -163,6 +171,7 @@ const BLOCK_ICONS: Record<string, string> = {
   robot_record: "chart",
   robot_wait: "clock",
   robot_wait_wave: "wave",
+  robot_wait_button: "button",
   robot_repeat: "repeat",
   robot_forever: "forever",
   robot_until: "until",
@@ -180,6 +189,11 @@ const OPTION_ICONS: Record<string, string> = {
   "light() < 30": "moon",
   "light() >= 30": "sun",
   "waved()": "wave",
+  'pressed("a")': "btnA",
+  'pressed("b")': "btnB",
+  a: "btnA",
+  b: "btnB",
+  any: "btnAB",
   "distance()": "ruler",
   "light()": "bulb",
   light: "bulb",
@@ -255,7 +269,7 @@ const CATEGORIES: { name: string; key: string; icon: string; colour: string; typ
   { name: "Start", key: "start", icon: "flag", colour: BLOCK_COLOURS.start, types: ["robot_start"] },
   { name: "Move", key: "move", icon: "forward", colour: BLOCK_COLOURS.move, types: ["robot_forward", "robot_backward", "robot_turn_left", "robot_turn_right", "robot_speed"] },
   { name: "Do", key: "do", icon: "bulb", colour: BLOCK_COLOURS.act, types: ["robot_pick_up", "robot_drop", "robot_beep", "robot_play", "robot_led", "robot_display", "robot_pen_down", "robot_pen_up", "robot_spray", "robot_unlock", "robot_record"] },
-  { name: "Control", key: "control", icon: "repeat", colour: BLOCK_COLOURS.control, types: ["robot_wait", "robot_wait_wave", "robot_repeat", "robot_forever", "robot_until", "robot_if", "robot_if_else"] },
+  { name: "Control", key: "control", icon: "repeat", colour: BLOCK_COLOURS.control, types: ["robot_wait", "robot_wait_wave", "robot_wait_button", "robot_repeat", "robot_forever", "robot_until", "robot_if", "robot_if_else"] },
   { name: "Sense", key: "sense", icon: "eye", colour: BLOCK_COLOURS.sense, types: ["robot_sense", "robot_compare", "robot_colour_is", "robot_not"] },
 ];
 
@@ -362,6 +376,8 @@ function statement(b: B, ind: string): string {
       return `${ind}wait(${n(f.N)});\n`;
     case "robot_wait_wave":
       return `${ind}waitForWave();\n`;
+    case "robot_wait_button":
+      return `${ind}waitForButton(${f.BTN === "a" || f.BTN === "b" ? str(f.BTN) : ""});\n`;
     case "robot_repeat": {
       const v = "i" + (loopVar++ || "");
       return `${ind}for (let ${v} = 0; ${v} < ${Math.round(n(f.N, 1))}; ${v}++) {\n${body("DO")}${ind}}\n`;
