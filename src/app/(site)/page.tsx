@@ -34,7 +34,7 @@ const homeFaqs = [
   {
     question: "What are the Saturday class times?",
     answer:
-      "Explorers (K–Grade 1) and Builders (Grades 2–3) run 9:00–10:00 AM. Developers (Grades 4–5) and Engineers (Grades 6–8) run 11:30 AM–12:30 PM. Engineers can also pick a 12:30–1:30 PM class.",
+      "Explorers (K–Grade 1) and Builders (Grades 2–3) run 9:00–10:00 AM. Developers (Grades 4–5) and Engineers (Grades 6–8) run 11:30 AM–12:30 PM.",
   },
   {
     question: "Which semesters can I book?",
