@@ -11,6 +11,8 @@ import { MISSIONS } from "@/lib/games/studio";
 import { PROMPT_CATALOG } from "@/lib/games/prompt";
 import { BUS_FREE_LEVELS, BUS_LEVEL_IDS } from "@/lib/games/bus/levels";
 import { BUDGET_CATALOG, FEED_CATALOG, FOCUS_CATALOG, SNACK_CATALOG, STYLE_CATALOG } from "@/lib/games/catalog";
+import { TAG_TOUR_CATALOG } from "@/lib/games/tags";
+import { WEATHER_CATALOG } from "@/lib/games/weather";
 import { RewardLayer, XpMeter, useDevFact } from "./arcade-kit";
 import { FREE_LEVELS } from "./level-lock";
 import { ArcadeIntro, BRAND } from "./arcade-intro";
@@ -158,12 +160,28 @@ const ARCADE_GAMES: ArcadeGame[] = [
     grades: "Grades 2–3",
     language: "HTML & CSS · tap to code",
     pitch: "Make the launch-day poster match the plan. Tap real CSS to change colours, sizes and borders, and build lists of crew and supplies.",
-    levels: STYLE_CATALOG.map((l) => l.id),
-    teaches: ["CSS colours", "font-size", "Lists", "Borders", "Debugging"],
+    levels: [...STYLE_CATALOG, ...TAG_TOUR_CATALOG].map((l) => l.id),
+    teaches: ["CSS colours", "font-size", "Lists", "Borders", "Debugging", "HTML tags"],
     thumb: "/arcade/style.jpg",
     gradeRange: [2, 3],
     topic: "HTML & CSS",
     accent: BRAND.tealDark,
+    isNew: true,
+  },
+  {
+    game: "weather",
+    title: "Weather Wardrobe",
+    emoji: "🌦️",
+    href: "/ship-it/weather-wardrobe/",
+    grades: "Grades 2–3",
+    language: "If-then rules · tap to code",
+    pitch: "Help the crew dress for the day. Tap to write if-then rules: sunny, rainy, snowy, and a temperature number that decides coat or T-shirt.",
+    levels: WEATHER_CATALOG.map((l) => l.id),
+    teaches: ["if-then", "Conditions", "Order of rules", "Else"],
+    thumb: "/arcade/style.jpg",
+    gradeRange: [2, 3],
+    topic: "HTML & CSS",
+    accent: BRAND.purple,
     isNew: true,
   },
   {

@@ -49,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/locations`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/program-finder`, changeFrequency: "yearly", priority: 0.7 },
     { url: `${BASE_URL}/ship-it`, changeFrequency: "monthly", priority: 0.8 },
-    ...["bus-buddies", "rover-rescue", "app-studio", "bot-trainer", "prompt-pilot", "focus-lab", "snack-detective", "fact-or-fake-feed", "budget-quest", "style-station"].map((game) => ({
+    ...["bus-buddies", "rover-rescue", "app-studio", "bot-trainer", "prompt-pilot", "focus-lab", "snack-detective", "fact-or-fake-feed", "budget-quest", "style-station", "weather-wardrobe"].map((game) => ({
       url: `${BASE_URL}/ship-it/${game}`,
       changeFrequency: "monthly" as const,
       priority: 0.6,

@@ -9,7 +9,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type GameId = "rover" | "bot" | "studio" | "prompt" | "bus" | "port" | "focus" | "snack" | "feed" | "budget" | "style";
+export type GameId = "rover" | "bot" | "studio" | "prompt" | "bus" | "port" | "focus" | "snack" | "feed" | "budget" | "style" | "weather";
 
 export interface Progress {
   /** A fun coder name the player picks (never a real name — we say so in the UI). */
@@ -51,6 +51,7 @@ export const BADGES: Badge[] = [
   { id: "goal-getter", emoji: "🎯", title: "Goal Getter", description: "Reach a savings goal in Budget Quest." },
   { id: "budget-boss", emoji: "👑", title: "Budget Boss", description: "Finish every Budget Quest plan." },
   { id: "list-maker", emoji: "📋", title: "List Maker", description: "Build your first list in Style Station." },
+  { id: "weather-wise", emoji: "🌦️", title: "Weather Wise", description: "Finish every Weather Wardrobe day." },
   { id: "style-star", emoji: "🎨", title: "Style Star", description: "Style every Style Station poster." },
 ];
 
