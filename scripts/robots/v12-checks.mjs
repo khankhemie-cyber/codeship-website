@@ -24,6 +24,15 @@ export function v12(t) {
     "BS2-R2": "firefly-forest:core owl-watch:levelup night-train:boss",
     "BS2-R3": "owl-watch:core go-outside-1:levelup go-outside-2:boss",
     "BS2-R4": "night-train:core train-record:levelup go-outside-2:boss",
+    "DS1-R1": "control-crew:core hangar-trip:levelup lab-beacon:boss",
+    "DS1-R2": "focus-pod-1:core focus-pod-2:levelup focus-pod-3:boss",
+    "DS1-R3": "reset-wave-1:core reset-wave-2:levelup bridge-signal:boss",
+    "DS1-R4": "bridge-signal:core signal-loop:levelup rocket-alert:boss",
+    "DS1-R5": "depot-fuel:core",
+    "DS1-R6": "rocket-countdown:core rocket-log:levelup rocket-alert:boss",
+    "DS2-R2": "pier-add:core snackbar-total:levelup picnic-share:boss",
+    "DS2-R4": "measuring-tape:core measure-function:levelup measure-error:boss",
+    "DS2-R5": "snack-cart-1:core snack-cart-2:levelup snack-cart-3:boss",
   };
   test("v1.2 Explorers and Builders: every class set has Core, Level up and Boss as the class packs say (section 8)", () => {
     for (const [id, want] of Object.entries(SETS)) {
@@ -102,5 +111,24 @@ export function v12(t) {
     // The page replays only the first mat, so an unfinished set of runs must not pass.
     const solo = runJs(JS["go-outside-2"], m.world);
     assert(!checkMission(m, solo.trace, []).ok, "passed without running the other mats");
+  });
+
+  test("Developers: focus pod, reset wave, measuring tape and snack cart explain wrong answers", () => {
+    nope("focus-pod-1", `function countdown() { let s = 5; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } countdown(); forward(40);`, /before the wave|Wait/i);
+    nope("focus-pod-2", `function countdown(n) { let s = n; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } waitForWave(); countdown(6); waitForWave(); countdown(3); forward(40);`, /screen showed/);
+    nope("focus-pod-3", `function countdown(n) { let s = n; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!"); } wait(3); countdown(3); forward(40);`, /waved|screen should show/);
+    nope("reset-wave-1", `waitForWave(); let s = 5; while (s > 0) { display(s); wait(1); s = s - 1; } display("Go!");`, /starts the count over/);
+    nope("reset-wave-2", `waitForWave(); let s = 5; while (s > 0) { display(s); wait(1); if (s == 3) { s = 5; } else { s = s - 1; } if (s == 0) { s = 0; } } display("Go!");`, /screen showed/);
+    nope("serving-counter", `wait(7); display(3); wait(1); display(270);`, /presses|servings/i);
+    nope("measuring-tape", `forward(30);`, /Print three numbers/);
+    nope("measure-error", `function measure(cm) { let b = distance(); forward(cm); let a = distance(); console.log(b - a); } measure(10); measure(20); measure(30);`, /errors/);
+    nope("snack-cart-1", `forward(60);`, /prediction/);
+    nope("snack-cart-1", `console.log(60); driveFor(4);`, /overshot/);
+    nope("snack-cart-1", `driveFor(3); console.log(60);`, /BEFORE/);
+    nope("snack-cart-2", `driveFor(3);`, /short/);
+    nope("snack-cart-3", `driveFor(2); driveFor(2.5);`, /1 second/);
+    nope("signal-loop", `function flash(c) { led(c); wait(0.5); led("off"); wait(0.2); } flash("red"); flash("green"); flash("blue");`, /three times/);
+    nope("rocket-alert", `let t = 5; while (t > 0) { display(t); wait(1); t = t - 1; } launch(); backward(35);`, /3 notes/);
+    nope("rocket-log", `let t = 5; while (t > 0) { display(t); wait(1); t = t - 1; } launch(); backward(35);`, /log line/);
   });
 }

@@ -24,7 +24,7 @@ function spinDoneAt(trace: Trace): number {
 const startedEarly = (t: Parameters<Mission["check"]>[0], sec: number) => t.stats.firstMoveAt >= 0 && t.stats.firstMoveAt < sec - 0.01;
 
 export function deriveMissions(c: Challenges): Mission[] {
-  const { eggHunt, disco, nightTrain } = c;
+  const { eggHunt, disco, nightTrain, rocket } = c;
   const tunnels = nightTrain.world.lightZones;
   return [
     {
@@ -95,6 +95,57 @@ export function deriveMissions(c: Challenges): Mission[] {
         return pass("A reading from every tunnel in your logbook. Ready for the page!");
       },
       starter: { js: "// Train through the tunnels: write down the dark\nfor (let i = 0; i < 10; i++) {\n  forward(2);\n}\n", py: "# Train through the tunnels: write down the dark\nfor i in range(10):\n    forward(2)\n" },
+    },
+    {
+      ...rocket,
+      id: "rocket-log",
+      title: "Rocket countdown: write the log",
+      story: { who: "Commander Lin", face: "👩‍🚀", says: "Mission control wants a log! Do the same countdown, but print a log line each second so we can read it back after launch." },
+      goal: "Count down 5 to 1 on the screen, and also print a log line each second. Then launch and reverse onto the viewing deck.",
+      hint: "Put a print line inside the function that shows the time, so every second writes one line.",
+      check(trace, world) {
+        const first = rocket.check(trace, world);
+        if (!first.ok) return first;
+        const lines = trace.log.length;
+        return lines >= 5 ? pass("Five countdown lines in the log, one per second. Now there is proof.") : notYet(`Print a log line every second: ${lines} of 5 so far.`);
+      },
+      starter: { js: "// Rocket countdown: write the log\nlet time = 5;\ndisplay(time);\n", py: "# Rocket countdown: write the log\ntime = 5\ndisplay(time)\n" },
+    },
+    {
+      ...rocket,
+      id: "rocket-alert",
+      title: "Rocket countdown: the alert",
+      story: { who: "Commander Lin", face: "👩‍🚀", says: "Add an alert! When the count reaches the end, play a 3-note alert before the launch so the crew knows." },
+      goal: "Count down 5 to 1, play a 3-note alert at the end, then launch and reverse onto the viewing deck.",
+      hint: "Write alert() as its own function: play three notes. Call it after the last number, before launch().",
+      check(trace, world) {
+        const first = rocket.check(trace, world);
+        if (!first.ok) return first;
+        const at = trace.stats.launches[0] ?? Infinity;
+        const notes = trace.sounds.filter((x) => (x.kind === "note" || x.kind === "beep") && x.t <= at).length;
+        const late = trace.sounds.filter((x) => (x.kind === "note" || x.kind === "beep") && x.t <= at && x.t >= at - 3).length;
+        if (notes < 3) return notYet("Play 3 notes for the alert before the launch.");
+        return late >= 3 ? pass("Countdown, a 3-note alert, then liftoff!") : notYet("Play the alert at the end of the countdown, just before the launch.");
+      },
+      starter: { js: "// Rocket countdown: the alert\nfunction alert3() {\n  // play 3 notes\n}\nlet time = 5;\n", py: "# Rocket countdown: the alert\ndef alert3():\n    # play 3 notes\n    pass\n\ntime = 5\n" },
+    },
+    {
+      ...rocket,
+      id: "signal-loop",
+      title: "Signal colours: in a loop",
+      story: { who: "Commander Lin", face: "👩‍🚀", says: "The space station asks for the signal three times in a row. Use your flash(colour) function inside a loop of 3." },
+      goal: "Write flash(colour). Send red, green, blue, and repeat the whole signal 3 times with a loop.",
+      hint: 'for (let i = 0; i < 3; i++) { flash("red"); flash("green"); flash("blue"); }',
+      challenge: undefined,
+      scene: { theme: "rooftop", decor: [{ kind: "dish", x: 15, y: 12 }, { kind: "moon", x: 85, y: 10, r: 4 }] },
+      world: { ...rocket.world, w: 100, h: 60, start: { x: 50, y: 32, heading: 90 }, zones: [] },
+      check(trace) {
+        const seq: string[] = [];
+        for (const f of trace.frames) if (f.led !== "off" && seq[seq.length - 1] !== f.led) seq.push(f.led);
+        const want = "red,green,blue,red,green,blue,red,green,blue";
+        return seq.join(",").includes(want) ? pass("Three full signals from one function and one loop.") : notYet(seq.length ? `Your signal was ${seq.join(", ")}. Send red, green, blue three times.` : "Call flash() for red, green, blue, inside a loop of 3.");
+      },
+      starter: { js: "// Signal colours: in a loop\nfunction flash(colour) {\n  led(colour);\n  wait(0.5);\n  led(\"off\");\n  wait(0.2);\n}\n", py: "# Signal colours: in a loop\ndef flash(colour):\n    led(colour)\n    wait(0.5)\n    led(\"off\")\n    wait(0.2)\n" },
     },
   ];
 }

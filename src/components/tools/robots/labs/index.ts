@@ -13,5 +13,7 @@ export const EXPLORER_LABS = [...EXPLORER_BASE, ...EXPLORER_V12];
 import { BUILDER_LABS as BUILDER_BASE } from "./builders";
 import { BUILDER_V12 } from "./builders12";
 export const BUILDER_LABS = [...BUILDER_BASE, ...BUILDER_V12];
-export { DEVELOPER_LABS } from "./developers";
+import { DEVELOPER_LABS as DEVELOPER_BASE } from "./developers";
+import { DEVELOPER_V12 } from "./developers12";
+export const DEVELOPER_LABS = [...DEVELOPER_BASE, ...DEVELOPER_V12];
 export { ENGINEER_LABS, WAVE_ROUNDS } from "./engineers";
