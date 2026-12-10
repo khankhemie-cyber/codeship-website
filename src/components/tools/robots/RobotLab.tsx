@@ -478,7 +478,7 @@ const TIER_STYLE: Record<Tier, string> = {
 function MissionGallery({ missions, current, done, onPick, onClose }: { missions: Mission[]; current: string; done: string[]; onPick: (m: Mission) => void; onClose: () => void }) {
   const programs = PROGRAMS.filter((p) => missions.some((m) => m.program === p));
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#000814]/70 p-3 backdrop-blur-sm sm:p-8" role="dialog" aria-modal="true" aria-label="Choose a mission">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#000814]/70 p-3 backdrop-blur-sm sm:p-8" role="dialog" aria-modal="true" aria-label="Choose a mission">
       <div className="w-full max-w-6xl rounded-2xl bg-[var(--rl-bg)] p-4 text-[var(--rl-text)] shadow-2xl ring-1 ring-[var(--rl-border)] sm:p-6">
         <div className="mb-5 flex items-start gap-3">
           <div>
@@ -954,7 +954,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
                 }}
                 data-testid="robot-start-over"
                 title="Put the starting blocks back, the way the mission gave them"
-                className={`ml-auto inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border)] px-2 py-1 text-xs font-semibold text-[var(--rl-muted)] hover:bg-[var(--rl-hover)] hover:text-[var(--rl-text)] ${focusRing}`}
+                className={`ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--rl-border)] px-2 py-1 text-xs font-semibold text-[var(--rl-muted)] hover:bg-[var(--rl-hover)] hover:text-[var(--rl-text)] ${focusRing}`}
               >
                 <Icon name="restart" className="h-3.5 w-3.5" /> Start over
               </button>
@@ -974,7 +974,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
                 </select>
               </label>
             )}
-            <span className={`${lang === "blocks" ? "" : "ml-auto "}hidden font-mono text-xs text-[var(--rl-muted)] sm:inline`}>{fileName}</span>
+            <span className={`${lang === "blocks" ? "" : "ml-auto "}hidden whitespace-nowrap font-mono text-xs text-[var(--rl-muted)] sm:inline`}>{fileName}</span>
           </div>
           <div className="min-h-0 flex-1">
             {lang === "blocks" ? (
