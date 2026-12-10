@@ -457,7 +457,7 @@ function MissionMap({ onPick, isPaid, unlocked, askUnlock }: { onPick: (i: numbe
         {PROMPT_CATALOG.map((m, i) => {
           const stars = starsFor(p, "prompt", m.id);
           const paid = isPaid(i);
-          const locked = paid || (i > 0 && starsFor(p, "prompt", PROMPT_CATALOG[i - 1].id) === 0);
+          const locked = paid || (!m.open && i > 0 && starsFor(p, "prompt", PROMPT_CATALOG[i - 1].id) === 0);
           return (
             <li key={m.id}>
               <motion.button

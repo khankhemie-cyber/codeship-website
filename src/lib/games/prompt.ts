@@ -226,14 +226,14 @@ export const PROMPT_FREE_LEVELS: PromptLevel[] = [
 ];
 
 /** Every mission in play order: titles only, for the mission map. */
-export const PROMPT_CATALOG: { id: string; title: string; emoji: string; skill: string }[] = [
+export const PROMPT_CATALOG: { id: string; title: string; emoji: string; skill: string; open?: boolean }[] = [
   ...PROMPT_FREE_LEVELS.map(({ id, title, emoji, skill }) => ({ id, title, emoji, skill })),
   { id: "what-could-go-wrong", title: "What Could Go Wrong?", emoji: "🧐", skill: "Challenge your idea" },
   { id: "find-the-gap", title: "Find the Gap", emoji: "🧩", skill: "Spot missing steps" },
   { id: "fact-or-opinion", title: "Fact or Opinion?", emoji: "⚖️", skill: "Facts vs opinions" },
   { id: "both-sides", title: "Both Sides", emoji: "🔁", skill: "Hear both sides" },
   { id: "super-prompter", title: "Super Prompter", emoji: "🚀", skill: "Put it all together" },
-  { id: "keep-it-private", title: "Keep It Private", emoji: "🔒", skill: "Safe to share or keep private" },
+  { id: "keep-it-private", title: "Keep It Private", emoji: "🔒", skill: "Safe to share or keep private", open: true },
 ];
 
 /** Stars from mistakes: 0 → 3★, 1–2 → 2★, more → 1★. */

@@ -176,7 +176,7 @@ function StageView({ stage, onDone }: { stage: Stage; onDone: (mistakes: number)
           <ol className="space-y-1.5" aria-label="Page parts, top to bottom">
             {page.map((p, i) => (
               <li key={i} className="flex items-center gap-2 rounded-xl bg-black/20 px-2 py-1">
-                <span className="flex-1 text-sm font-semibold text-white">{i + 1}. <span className="font-mono text-pink-200">{TAG_INFO[p.tag].label}</span> {p.text}</span>
+                <span className="flex-1 text-sm font-semibold text-white">{i + 1}. <span className="font-mono text-pink-300">{TAG_INFO[p.tag].label}</span> {p.text}</span>
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="focus-ring rounded-lg px-2 py-1 text-white hover:bg-white/10 disabled:opacity-30" aria-label={`Move ${p.text} up`}>▲</button>
                 <button type="button" onClick={() => move(i, 1)} disabled={i === page.length - 1} className="focus-ring rounded-lg px-2 py-1 text-white hover:bg-white/10 disabled:opacity-30" aria-label={`Move ${p.text} down`}>▼</button>
               </li>
@@ -247,7 +247,7 @@ function StageView({ stage, onDone }: { stage: Stage; onDone: (mistakes: number)
       <ol className="space-y-1.5" aria-label="Tags, left to right">
         {order.map((t, i) => (
           <li key={i} className="flex items-center gap-2 rounded-xl bg-black/20 px-2 py-1">
-            <code className="flex-1 font-mono text-sm text-pink-200">{t}</code>
+            <code className="flex-1 font-mono text-sm text-pink-300">{t}</code>
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="focus-ring rounded-lg px-2 py-1 text-white hover:bg-white/10 disabled:opacity-30" aria-label={`Move ${t} earlier`}>▲</button>
             <button type="button" onClick={() => move(i, 1)} disabled={i === order.length - 1} className="focus-ring rounded-lg px-2 py-1 text-white hover:bg-white/10 disabled:opacity-30" aria-label={`Move ${t} later`}>▼</button>
           </li>

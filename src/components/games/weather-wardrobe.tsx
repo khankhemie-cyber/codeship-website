@@ -29,7 +29,7 @@ function RuleRow({ rule, index, level, onChange, onMove, onRemove, last }: { rul
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-xl bg-black/20 px-2 py-2">
       <span className="font-display text-lg text-white/40">{index + 1}</span>
-      <span className="font-bold text-pink-200">if</span>
+      <span className="font-bold text-pink-300">if</span>
       {fixedWhen ? (
         <span className="rounded-xl bg-white/10 px-3 py-2 text-sm font-bold text-white">{condText(rule.when)}</span>
       ) : (
@@ -40,7 +40,7 @@ function RuleRow({ rule, index, level, onChange, onMove, onRemove, last }: { rul
           ))}
         </select>
       )}
-      <span className="font-bold text-pink-200">then</span>
+      <span className="font-bold text-pink-300">then</span>
       {fixedShow ? (
         <span className="rounded-xl bg-white/10 px-3 py-2 text-sm font-bold text-white">{rule.show ? ADVICE_INFO[rule.show].label : "…"}</span>
       ) : (
