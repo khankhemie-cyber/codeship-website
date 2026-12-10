@@ -22,7 +22,8 @@
     "test:html-blocks": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/htmlblocks/test-html-blocks.mjs",
     "test:html-blocks:e2e": "node scripts/htmlblocks/test-html-blocks-e2e.mjs",
     "test:cookies:e2e": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-cookie-banner-e2e.mjs",
-    "test:certificates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/certificates/test-certificates.mjs"
+    "test:certificates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/certificates/test-certificates.mjs",
+    "test:forms:e2e": "node scripts/test-forms-e2e.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

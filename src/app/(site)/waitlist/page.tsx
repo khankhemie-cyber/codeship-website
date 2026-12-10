@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import RegistrationForm from "@/components/RegistrationForm";
+import FamilyInquiryForm from "@/components/forms/FamilyInquiryForm";
+import { USE_AGENT_FORMS } from "@/config/forms";
 import { PageHero, Section } from "@/components/ui/Page";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { LOCATIONS } from "@/data/locations";
@@ -49,7 +51,7 @@ export default function WaitlistPage({ searchParams }: Props) {
 
       <Section narrow>
         <div className="bg-white shadow-sm p-6 sm:p-8">
-          <RegistrationForm />
+          {USE_AGENT_FORMS ? <FamilyInquiryForm /> : <RegistrationForm />}
         </div>
       </Section>
     </>
