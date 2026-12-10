@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CAREER_AREAS, CAREERS_EMAIL, CAREERS_HUBSPOT_FORM_ID, ROLES, type RoleSlug } from "@/config/careers";
 import { HUBSPOT_PORTAL_ID } from "@/components/HubSpotForm";
+import { USE_AGENT_FORMS, agentFormEndpoint } from "@/config/forms";
 
 const CONFIRMATIONS = [
   { name: "careers_work_authorization", text: "I am legally able to work in Canada without sponsorship." },
@@ -44,7 +45,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
     if (status === "sent" || status === "error") statusRef.current?.focus();
   }, [status]);
 
-  if (!CAREERS_HUBSPOT_FORM_ID) {
+  if (!CAREERS_HUBSPOT_FORM_ID && !USE_AGENT_FORMS) {
     return (
       <div className="bg-white border border-gray-200 p-6 sm:p-8">
         <p className="text-base text-gray-700 leading-relaxed">
@@ -63,6 +64,47 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
     const form = e.currentTarget;
     const data = new FormData(form);
     if (data.get("website")) return; // honeypot: only bots fill it in
+
+    if (USE_AGENT_FORMS) {
+      // Agent platform Worker (Brevo). Same visible fields, sent as JSON; no file upload.
+      const text = (name: string) => String(data.get(name) ?? "").trim();
+      const payload: Record<string, string | string[] | boolean> = {
+        firstname: text("firstname"),
+        lastname: text("lastname"),
+        email: text("email"),
+        phone: text("phone"),
+        careers_role: text("careers_role"),
+        careers_format: text("careers_format"),
+        careers_locations: data.getAll("careers_locations").map(String),
+        careers_availability: text("careers_availability"),
+        careers_work_authorization: data.get("careers_work_authorization") !== null,
+        careers_vsc: data.get("careers_vsc") !== null,
+        company_website: String(data.get("company_website") ?? ""),
+      };
+      if (text("careers_resume_link")) payload.careers_resume_link = text("careers_resume_link");
+      if (text("careers_message")) payload.careers_message = text("careers_message");
+
+      setStatus("sending");
+      setError("");
+      try {
+        const res = await fetch(agentFormEndpoint("careers"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; errors?: unknown } | null;
+        if (body?.ok !== true) {
+          const errs = body?.errors && typeof body.errors === "object" ? Object.values(body.errors as Record<string, unknown>).map(String) : [];
+          throw new Error(errs.join(" ") || "The application could not be sent.");
+        }
+        form.reset();
+        setStatus("sent");
+      } catch (err) {
+        setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "The application could not be sent.");
+        setStatus("error");
+      }
+      return;
+    }
 
     // HubSpot contact properties (created in the CODEship portal). Multiple
     // checkbox values are joined with ";", single checkboxes send "true".
@@ -122,7 +164,7 @@ export default function ApplicationForm({ defaultRole }: { defaultRole?: RoleSlu
   return (
     <form onSubmit={handleSubmit} className="bg-white border border-gray-200 p-6 sm:p-8 space-y-6">
       {/* Honeypot: hidden from people, filled in by bots. */}
-      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <input type="text" name={USE_AGENT_FORMS ? "company_website" : "website"} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div>

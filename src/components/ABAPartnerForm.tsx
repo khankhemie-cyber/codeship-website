@@ -1,4 +1,6 @@
 import HubSpotForm from "@/components/HubSpotForm";
+import ClinicInquiryForm from "@/components/forms/ClinicInquiryForm";
+import { USE_AGENT_FORMS } from "@/config/forms";
 
 /**
  * Partnership inquiry form for ABA clinics. Uses the same HubSpot partnership
@@ -6,6 +8,7 @@ import HubSpotForm from "@/components/HubSpotForm";
  * each submission (/partners/aba-clinics).
  */
 export default function ABAPartnerForm() {
+  if (USE_AGENT_FORMS) return <ClinicInquiryForm />;
   return (
     <HubSpotForm
       formId="4f287331-c048-4599-be66-30874603cb12"
