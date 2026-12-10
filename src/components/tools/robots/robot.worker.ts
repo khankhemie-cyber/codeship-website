@@ -50,7 +50,7 @@ function loadPython(): Promise<PythonRunner> {
 }
 
 ctx.onmessage = async (e: MessageEvent) => {
-  const msg = e.data as { type: string; id: number; lang: "js" | "py"; code: string; world: World };
+  const msg = e.data as { type: string; id: number; lang: "js" | "py"; code: string; world: World; variants?: World[] };
   if (msg?.type === "warm") {
     loadPython().then(
       () => ctx.postMessage({ type: "status", text: "" }),
@@ -60,8 +60,11 @@ ctx.onmessage = async (e: MessageEvent) => {
   }
   if (msg?.type !== "run") return;
   try {
-    const result = msg.lang === "py" ? (await loadPython())(msg.code, msg.world) : runJs(msg.code, msg.world);
-    ctx.postMessage({ type: "done", id: msg.id, ...result });
+    const runOne = msg.lang === "py" ? await loadPython() : runJs;
+    const result = runOne(msg.code, msg.world);
+    // Other mats the same program must pass (Mission.variants).
+    const extras = (msg.variants ?? []).map((w) => runOne(msg.code, w));
+    ctx.postMessage({ type: "done", id: msg.id, ...result, extras });
   } catch (err) {
     ctx.postMessage({ type: "failed", id: msg.id, message: String((err as Error)?.message || err) });
   }

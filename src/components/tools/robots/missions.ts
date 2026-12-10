@@ -5,8 +5,9 @@
  * is the full challenge. Project names match the curriculum index exactly.
  */
 
-import { base, classNoFor, inZone, itemAt, last, notYet, numbersIn, pass, sweptAround, type Mission, type Zone, type Lang, type Program, type Pt, type Tier, SEMESTERS } from "./kit";
+import { base, classNoFor, inZone, itemAt, last, notYet, numbersIn, pass, sweptAround, type Mission, type GoalResult, type Trace, type Zone, type Lang, type Program, type Pt, type Tier, SEMESTERS } from "./kit";
 import { CLASS_SETS, applyClassSets, type ClassSet } from "./classSets";
+import { deriveMissions } from "./derived";
 import { EXPLORER_LABS, BUILDER_LABS, DEVELOPER_LABS, ENGINEER_LABS } from "./labs/index";
 
 export * from "./kit";
@@ -912,7 +913,8 @@ const TIER_ORDER: Record<string, number> = { core: 0, levelup: 1, boss: 2 };
 /** The full level of a semester is its last Robot Lab (the big challenge). */
 const withChallenge = (m: Mission): Mission => ({ ...m, lab: LABS_PER_SEMESTER[m.program], classNo: classNoFor(m.program, LABS_PER_SEMESTER[m.program]), challenge: true });
 
-const placed = applyClassSets([...LABS, ...FULL.map(withChallenge)]);
+const DERIVED = deriveMissions({ eggHunt, concert, disco, nightTrain, rocket, beachToss });
+const placed = applyClassSets([...LABS, ...DERIVED, ...FULL.map(withChallenge)]);
 
 /**
  * Every mission, in teaching order: program, then semester, then Robot Lab,
@@ -943,7 +945,10 @@ export function buildClassSets(missions: Mission[] = MISSIONS, sets: ClassSet[] 
   const out: ClassSetView[] = sets.map((s) => ({
     ...s,
     tiered: true,
-    missions: s.members.filter((x) => byId.has(x.id)).map((x) => ({ mission: byId.get(x.id)!, tier: x.tier })),
+    missions: [
+      ...s.members.filter((x) => byId.has(x.id)).map((x) => ({ mission: byId.get(x.id)!, tier: x.tier as Tier | undefined })),
+      ...(s.practice ?? []).filter((id) => byId.has(id)).map((id) => ({ mission: byId.get(id)!, tier: undefined as Tier | undefined })),
+    ],
   }));
   for (const p of PROGRAM_ORDER) {
     for (const sem of SEMESTERS) {
@@ -977,4 +982,23 @@ export const DEFAULT_LANG: Record<Program, Lang> = {
 
 export function missionById(id: string | null | undefined): Mission {
   return MISSIONS.find((m) => m.id === id) ?? MISSIONS[0];
+}
+
+/**
+ * Checks a run of a mission: the main mat, then every other mat the same
+ * program must also pass (Mission.variants). `extras` are the runs on those
+ * mats, in order. Used by the page and the tests.
+ */
+export function checkMission(mission: Mission, trace: Trace, extras: { trace: Trace; error?: string | null }[] = []): GoalResult {
+  const first = mission.check(trace, mission.world);
+  if (!first.ok || !mission.variants?.length) return first;
+  for (let i = 0; i < mission.variants.length; i++) {
+    const v = mission.variants[i];
+    const run = extras[i];
+    if (!run) return notYet(`Your program also has to work on the ${v.label} mat. Run it again.`);
+    if (run.error) return notYet(`On the ${v.label} mat: ${run.error}`);
+    const r = mission.check(run.trace, v.world);
+    if (!r.ok) return notYet(`It worked on the first mat, but not on the ${v.label} mat. ${r.message}`);
+  }
+  return first;
 }

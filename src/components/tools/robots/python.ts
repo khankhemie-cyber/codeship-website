@@ -33,6 +33,10 @@ def run_robot_code(source):
     ns = {"__name__": "__main__", "__file__": FILENAME, "__builtins__": builtins}
     for name in _NAMES:
         ns[name] = getattr(robot, name)
+    _raw_rgb = ns["item_rgb"]
+    ns["item_rgb"] = lambda: tuple(_raw_rgb())
+    _raw_try = ns["try_code"]
+    ns["try_code"] = lambda code: _raw_try(code if isinstance(code, str) else "".join(str(d) for d in code))
     linecache.cache[FILENAME] = (len(source), None, source.splitlines(True), FILENAME)
     try:
         code = compile(source, FILENAME, "exec", dont_inherit=True)

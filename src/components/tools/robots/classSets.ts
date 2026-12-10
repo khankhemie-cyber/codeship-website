@@ -30,6 +30,8 @@ export type ClassSet = {
   classNo: number;
   title: string;
   members: SetMember[];
+  /** Free practice for this class: missions that have no tier here (ids). */
+  practice?: string[];
 };
 
 const core = (id: string): SetMember => ({ id, tier: "core" });
@@ -39,21 +41,21 @@ const boss = (id: string): SetMember => ({ id, tier: "boss" });
 const PREFIX: Record<string, string> = { Explorers: "E", Builders: "B", Developers: "D", Engineers: "G" };
 const SEM: Record<string, string> = { S1: "S1", S2: "S2", S3: "S3", S4: "S4", Capstone: "C" };
 
-function set(program: Program, semester: Semester, lab: number, title: string, members: SetMember[] = []): ClassSet {
-  return { id: `${PREFIX[program]}${SEM[semester]}-R${lab}`, program, semester, lab, classNo: classNoFor(program, lab), title, members };
+function set(program: Program, semester: Semester, lab: number, title: string, members: SetMember[] = [], practice: string[] = []): ClassSet {
+  return { id: `${PREFIX[program]}${SEM[semester]}-R${lab}`, program, semester, lab, classNo: classNoFor(program, lab), title, members, ...(practice.length ? { practice } : {}) };
 }
 
 export const CLASS_SETS: ClassSet[] = [
   // ---- Explorers S1 · My Helpful Robot
-  set("Explorers", "S1", 1, "First move", [core("farm-rooster"), up("farm-piglets")]),
-  set("Explorers", "S1", 2, "Start trigger: wait for the wave"),
-  set("Explorers", "S1", 3, "The chore", [core("farm-backward")]),
-  set("Explorers", "S1", 4, "Fix the robot", [core("fix-robot-1"), boss("egg-hunt")]),
+  set("Explorers", "S1", 1, "First move", [core("farm-rooster"), up("rooster-back"), boss("hen-corner")], ["farm-piglets"]),
+  set("Explorers", "S1", 2, "Farmer Rosa's helper: wave to start", [core("wave-go"), up("wave-back"), boss("wave-code")]),
+  set("Explorers", "S1", 3, "The chore", [core("farm-backward"), up("hay-wave"), boss("two-bales")]),
+  set("Explorers", "S1", 4, "Egg hunt and fix the robot", [core("egg-hunt"), up("egg-hunt-wave"), boss("egg-hunt-fix")], ["fix-robot-1"]),
   // ---- Explorers S2 · Kindness Cards
-  set("Explorers", "S2", 1, "Say kindness with lights and a tune", [core("music-hello"), boss("gym-steps")]),
-  set("Explorers", "S2", 2, "A pattern for each feeling"),
-  set("Explorers", "S2", 3, "Wave delivery", [core("party-surprise")]),
-  set("Explorers", "S2", 4, "Personal delivery", [core("wave-concert")]),
+  set("Explorers", "S2", 1, "Say kindness with lights and a tune", [core("music-hello"), up("light-song"), boss("hello-three")]),
+  set("Explorers", "S2", 2, "A pattern for each feeling", [core("gym-steps"), up("feeling-spots"), boss("guess-feeling")]),
+  set("Explorers", "S2", 3, "Wave-count delivery", [core("party-surprise"), up("wave-count-delivery"), boss("three-waves")]),
+  set("Explorers", "S2", 4, "Personal delivery", [core("wave-concert"), up("concert-for-two"), boss("encore-code")]),
   // ---- Builders S1 · All About Me Page
   set("Builders", "S1", 1, "Meet the robot", [core("dressing-name"), boss("classroom-intro")]),
   set("Builders", "S1", 2, "Hello light and sound", [core("rooftop-colours"), up("classroom-intro"), boss("dance-party")]),
@@ -96,8 +98,9 @@ export const CLASS_SETS: ClassSet[] = [
 
 /** Fills in each mission's lab, class number and tier from the first set it appears in. */
 export function applyClassSets(missions: Mission[], sets: ClassSet[] = CLASS_SETS): Mission[] {
-  const home = new Map<string, { set: ClassSet; tier: Tier }>();
+  const home = new Map<string, { set: ClassSet; tier?: Tier }>();
   for (const s of sets) for (const m of s.members) if (!home.has(m.id)) home.set(m.id, { set: s, tier: m.tier });
+  for (const s of sets) for (const id of s.practice ?? []) if (!home.has(id)) home.set(id, { set: s });
   return missions.map((m) => {
     const h = home.get(m.id);
     return h ? { ...m, lab: h.set.lab, classNo: h.set.classNo, tier: h.tier } : m;

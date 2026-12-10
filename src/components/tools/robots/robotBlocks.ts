@@ -69,6 +69,7 @@ export const BLOCK_DEFS: Json[] = [
   { type: "robot_backward", message0: "backward %1 cm", args0: [num("N", 10)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
   { type: "robot_turn_left", message0: "turn left %1 °", args0: [num("N", 90, 0, 360)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move, tooltip: "Turn on the spot. 90 is a quarter turn." },
   { type: "robot_turn_right", message0: "turn right %1 °", args0: [num("N", 90, 0, 360)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
+  { type: "robot_drive_for", message0: "drive for %1 seconds", args0: [num("N", 1, 0, 30)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move, tooltip: "Drive straight at a steady 20 cm every second, for this many seconds." },
   { type: "robot_speed", message0: "set speed %1 cm/s", args0: [num("N", 15, 2, 40)], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.move },
 
   { type: "robot_pick_up", message0: "pick up", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Grab the object right in front of the robot." },
@@ -78,6 +79,7 @@ export const BLOCK_DEFS: Json[] = [
   { type: "robot_play", message0: "play note %1", args0: [{ type: "field_dropdown", name: "N", options: NOTE_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Play a musical note." },
   { type: "robot_pen_down", message0: "pen down %1", args0: [{ type: "field_dropdown", name: "C", options: PEN_OPTIONS }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Paint a line wherever the robot drives." },
   { type: "robot_pen_up", message0: "pen up", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Stop painting." },
+  { type: "robot_photo", message0: "take a photo", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Take a photo of what is in front of the robot. Photos of robots only, never of people." },
   { type: "robot_unlock", message0: "unlock the door", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Open the locked door. Only do this for the right reason!" },
   { type: "robot_spray", message0: "spray water", previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act, tooltip: "Spray water straight ahead. It reaches about 3 squares." },
   { type: "robot_display", message0: "show %1", args0: [{ type: "field_input", name: "T", text: "Hi!" }], previousStatement: null, nextStatement: null, colour: BLOCK_COLOURS.act },
@@ -140,6 +142,8 @@ const ICON_PATHS: Record<string, string> = {
   note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
   penup: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M3 3l18 18"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  drivefor: '<path d="M3 15h11"/><path d="M10 10l5 5-5 5"/><circle cx="18" cy="6" r="3.5"/><path d="M18 4.5V6l1 .8"/>',
   water: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 };
@@ -167,6 +171,8 @@ const BLOCK_ICONS: Record<string, string> = {
   robot_pen_down: "pen",
   robot_pen_up: "penup",
   robot_spray: "water",
+  robot_photo: "camera",
+  robot_drive_for: "drivefor",
   robot_unlock: "unlock",
   robot_record: "chart",
   robot_wait: "clock",
@@ -267,8 +273,8 @@ export function withIcons(defs: Json[], mode: LabelMode = "words"): Json[] {
 
 const CATEGORIES: { name: string; key: string; icon: string; colour: string; types: string[] }[] = [
   { name: "Start", key: "start", icon: "flag", colour: BLOCK_COLOURS.start, types: ["robot_start"] },
-  { name: "Move", key: "move", icon: "forward", colour: BLOCK_COLOURS.move, types: ["robot_forward", "robot_backward", "robot_turn_left", "robot_turn_right", "robot_speed"] },
-  { name: "Do", key: "do", icon: "bulb", colour: BLOCK_COLOURS.act, types: ["robot_pick_up", "robot_drop", "robot_beep", "robot_play", "robot_led", "robot_display", "robot_pen_down", "robot_pen_up", "robot_spray", "robot_unlock", "robot_record"] },
+  { name: "Move", key: "move", icon: "forward", colour: BLOCK_COLOURS.move, types: ["robot_forward", "robot_backward", "robot_turn_left", "robot_turn_right", "robot_speed", "robot_drive_for"] },
+  { name: "Do", key: "do", icon: "bulb", colour: BLOCK_COLOURS.act, types: ["robot_pick_up", "robot_drop", "robot_beep", "robot_play", "robot_led", "robot_display", "robot_pen_down", "robot_pen_up", "robot_spray", "robot_photo", "robot_unlock", "robot_record"] },
   { name: "Control", key: "control", icon: "repeat", colour: BLOCK_COLOURS.control, types: ["robot_wait", "robot_wait_wave", "robot_wait_button", "robot_repeat", "robot_forever", "robot_until", "robot_if", "robot_if_else"] },
   { name: "Sense", key: "sense", icon: "eye", colour: BLOCK_COLOURS.sense, types: ["robot_sense", "robot_compare", "robot_colour_is", "robot_not"] },
 ];
@@ -348,6 +354,10 @@ function statement(b: B, ind: string): string {
       return `${ind}turnLeft(${n(f.N)});\n`;
     case "robot_turn_right":
       return `${ind}turnRight(${n(f.N)});\n`;
+    case "robot_drive_for":
+      return `${ind}driveFor(${n(f.N, 1)});\n`;
+    case "robot_photo":
+      return `${ind}photo();\n`;
     case "robot_speed":
       return `${ind}setSpeed(${n(f.N, 15)});\n`;
     case "robot_pick_up":

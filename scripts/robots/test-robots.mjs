@@ -3,7 +3,7 @@
 // No browser.   npm run test:robots
 import "../blocks/ts-resolve.mjs";
 const { runJs } = await import("../../src/components/tools/robots/run.ts");
-const { MISSIONS, SEMESTERS, missionById } = await import("../../src/components/tools/robots/missions.ts");
+const { MISSIONS, SEMESTERS, missionById, checkMission } = await import("../../src/components/tools/robots/missions.ts");
 import fs from "node:fs";
 const { JS, LINE_FOLLOWER } = await import("./solutions.mjs");
 const { blocksToJs } = await import("../../src/components/tools/robots/robotBlocks.ts");
@@ -73,7 +73,7 @@ test("every mission with a class set has a class number and a tier, and plays in
     assert(m.classNo >= 1 && m.classNo <= 8, `${m.id}: class ${m.classNo}`);
     if (CLASS_SETS.some((s) => s.members.some((x) => x.id === m.id))) assert(["core", "levelup", "boss"].includes(m.tier), `${m.id}: tier ${m.tier}`);
   }
-  assert(missionById("egg-hunt").tier === "boss" && missionById("farm-rooster").classNo === 2 && missionById("dressing-name").classNo === 1 && missionById("control-crew").classNo === 2, "spot checks");
+  assert(missionById("egg-hunt").tier === "core" && missionById("egg-hunt").classNo === 8 && missionById("farm-rooster").classNo === 2 && missionById("dressing-name").classNo === 1 && missionById("control-crew").classNo === 2, "spot checks");
 });
 test("mission ids are unique and every mission has a solution", () => {
   const ids = MISSIONS.map((m) => m.id);
@@ -85,7 +85,9 @@ for (const m of MISSIONS) {
   test(`${m.id}: reference solution passes`, () => {
     const { trace, error } = runJs(JS[m.id], m.world);
     assert(!error, `error: ${error}`);
-    const r = m.check(trace, m.world);
+    // Missions with other mats (variants) must pass on every one of them.
+    const extras = (m.variants ?? []).map((v) => runJs(JS[m.id], v.world));
+    const r = checkMission(m, trace, extras);
     const f = trace.frames.at(-1);
     assert(r.ok, `${r.message} (robot at ${f.x},${f.y} h${f.heading}, dist ${f.sensors.distance}, drove ${trace.stats.distance.toFixed(1)})`);
   });
@@ -468,10 +470,14 @@ test("planted bug: Fix the robot opens with blocks already placed (one wrong tur
   fixed.blocks.blocks[0].next.block.next.block.type = "robot_turn_right";
   const { trace, error } = runJs(blocksToJs(fixed), m.world);
   assert(!error && m.check(trace, m.world).ok, m.check(trace, m.world).message);
-  assert(m.tier === "core" && m.classNo === 8, `tier ${m.tier} class ${m.classNo}`);
-  assert(!MISSIONS.filter((x) => x.id !== "fix-robot-1").some((x) => x.blocksStarter), "only planted-bug missions have a blocks starter");
+  assert(m.tier === undefined && m.classNo === 8, `free practice in class 8: tier ${m.tier} class ${m.classNo}`);
+  assert(!MISSIONS.filter((x) => !["fix-robot-1", "egg-hunt-fix"].includes(x.id)).some((x) => x.blocksStarter), "only planted-bug missions have a blocks starter");
   assert(!/clap/i.test(JSON.stringify(m)), "clap in the mission");
 });
+
+// Curriculum v1.2 Wave 2: the new class-pack missions (each in its own file, one section per program)
+const { v12 } = await import("./v12-checks.mjs");
+v12({ test, assert, runJs, missionById, MISSIONS, CLASS_SETS, blocksToJs, ws, blk, chain, JS, checkMission });
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

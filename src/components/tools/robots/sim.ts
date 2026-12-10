@@ -24,7 +24,7 @@ export type Pt = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Zone = Rect & { colour: ColourName; label?: string; id?: string };
 export type LightZone = Rect & { level: number; label?: string };
-export type Item = { id: string; x: number; y: number; colour: ColourName; label?: string; kind?: ItemKind };
+export type Item = { id: string; x: number; y: number; colour: ColourName; label?: string; kind?: ItemKind; /** What item_rgb() reads for this item (before noise). Defaults to a typical value for its colour. */ rgb?: [number, number, number] };
 export type ItemKind = "block" | "package" | "fruit" | "flag" | "snack" | "bottle" | "kitten";
 /** Things the robot collects (or cleans) just by driving over them. */
 export type Collectible = Pt & { id: string; kind: "egg" | "gem" | "panel" | "treasure" | "star" | "pearl" | "mitten" | "ball" };
@@ -77,6 +77,16 @@ export type World = {
   codes?: string[];
   /** Chat messages a person sends the robot, in order (next_message()). */
   messages?: string[];
+  /**
+   * A practice vault: try_code(code) says whether the code opens it, and the
+   * run counts the tries. The code is a string of digits, like "314".
+   */
+  vault?: { code: string };
+  /**
+   * item_rgb(): when the light is below `below`, readings are scaled by
+   * `factor` (a dim lamp makes every colour look darker).
+   */
+  rgbDim?: { below: number; factor: number };
   collectibles?: Collectible[];
   targets?: Target[];
   /** Locked doors: solid until unlock() is called. */
@@ -158,6 +168,12 @@ export type RunStats = {
   /** When unlock() was called, and how many passcodes had been read by then. */
   unlocks: { t: number; codesRead: number }[];
   photos: number[];
+  /** When waitForWave() was called, each time (so a missions can tell a wait inside a repeat from one above it). */
+  waitCalls: number[];
+  /** try_code() calls on the practice vault, in order. */
+  tries: { code: string; ok: boolean; t: number }[];
+  /** item_rgb() readings: the item in front (id, or "" if none) and the (r, g, b) the robot got. */
+  rgbReads: { item: string; rgb: [number, number, number]; t: number }[];
   /** Centimetres driven with the pen down. */
   inked: number;
   /** Where the pen first went down. */
@@ -190,6 +206,15 @@ const REACH = 7; // how far in front of the robot's edge it can grab or see an i
 const COLLECT = 3; // how close (beyond the robot's edge) a collectible has to be
 const SPRAY_REACH = 30; // the hose reaches this far in front of the robot
 const TOSS_MAX = 150;
+/** How fast driveFor() drives: 20 cm every second. */
+export const DRIVE_FOR_SPEED = 20;
+/** item_rgb() noise: each channel is off by up to this much. */
+const RGB_NOISE = 8;
+/** What the colour sensor reads for a plain item of each colour (r, g, b). */
+export const TYPICAL_RGB: Record<ColourName, [number, number, number]> = {
+  white: [240, 240, 240], black: [25, 25, 25], red: [205, 45, 45], green: [45, 160, 75], blue: [45, 85, 205],
+  yellow: [235, 215, 55], purple: [130, 55, 165], orange: [230, 130, 35], pink: [230, 115, 165], grey: [128, 128, 128],
+};
 /** Most often a colour reading is wrong, in complete darkness. */
 const DIM_WRONG_MAX = 0.45;
 /** What a dim colour sensor mixes each colour up with. */
@@ -297,7 +322,7 @@ export class Sim {
   sounds: SoundEvent[] = [];
   stats: RunStats = {
     distance: 0, bumps: 0, beeps: 0, pickUps: 0, drops: [], firstMoveAt: -1, turned: 0, missedPickUps: 0, codeReads: [], messageReads: [],
-    collected: [], sprayed: [], notes: [], tosses: [], launches: [], unlocks: [], photos: [], inked: 0, penStart: null,
+    collected: [], sprayed: [], notes: [], tosses: [], launches: [], unlocks: [], photos: [], waitCalls: [], tries: [], rgbReads: [], inked: 0, penStart: null,
   };
   done = new Set<string>();
   pen: string | null = null;
@@ -312,6 +337,7 @@ export class Sim {
   private pressesSeen: Record<ButtonName, number> = { a: 0, b: 0 };
   private rand: () => number;
   private colourRand: () => number;
+  private rgbRand: () => number;
   readonly radius: number;
 
   constructor(world: World) {
@@ -323,6 +349,7 @@ export class Sim {
     this.radius = ROBOT_RADIUS[world.robot];
     this.rand = mulberry32(20270112);
     this.colourRand = mulberry32(20270113);
+    this.rgbRand = mulberry32(20270114);
     if (world.startCarrying) this.carrying = world.startCarrying;
     for (const w of world.waves ?? []) this.sounds.push({ t: w, kind: "wave" });
     for (const p of world.presses ?? []) this.sounds.push({ t: p.t, kind: "press", button: p.button });
@@ -697,8 +724,62 @@ export class Sim {
     this.wait(0.5);
   }
 
+  /** Drive straight at a steady 20 cm every second, for this many seconds. */
+  driveFor(seconds: unknown) {
+    const n = this.num(seconds, "drive for");
+    const old = this.speed;
+    this.speed = DRIVE_FOR_SPEED;
+    try {
+      return this.drive(DRIVE_FOR_SPEED * n);
+    } finally {
+      this.speed = old;
+    }
+  }
+
+  /**
+   * Try a code on the practice vault. Gives true when it is right (the door
+   * opens). A code can be a list of digits like [3, 1, 4] or text like "314".
+   */
+  tryCode(code: unknown): boolean {
+    const vault = this.world.vault;
+    if (!vault) throw new RobotError("There is no vault here to try a code on.");
+    let text: string;
+    if (typeof code === "string" || typeof code === "number") text = String(code).replace(/\D/g, "");
+    else if (code && typeof (code as Iterable<unknown>)[Symbol.iterator] === "function") text = Array.from(code as Iterable<unknown>).map((d) => String(d).replace(/\D/g, "")).join("");
+    else throw new RobotError("try_code needs a code, like [3, 1, 4].");
+    this.tick(0.1);
+    const ok = text === vault.code;
+    this.stats.tries.push({ code: text, ok, t: Math.round(this.t * 10) / 10 });
+    if (ok && !this.unlocked) {
+      this.unlocked = true;
+      this.stats.unlocks.push({ t: this.t, codesRead: this.stats.codeReads.length });
+      this.sounds.push({ t: this.t, kind: "unlock" });
+    }
+    return ok;
+  }
+
+  /**
+   * The colour sensor's raw reading of the object in front: three numbers
+   * (red, green, blue), 0 to 255. Each reading wobbles a little, and a dim
+   * room (World.rgbDim) makes every colour darker. [0, 0, 0] with nothing there.
+   */
+  itemRgb(): [number, number, number] {
+    this.tick(0.1);
+    const id = this.itemInReach();
+    let rgb: [number, number, number] = [0, 0, 0];
+    if (id) {
+      const item = this.world.items.find((i) => i.id === id)!;
+      const typical = item.rgb ?? TYPICAL_RGB[item.colour];
+      const dim = this.world.rgbDim && this.lightLevel() < this.world.rgbDim.below ? this.world.rgbDim.factor : 1;
+      rgb = typical.map((v) => Math.max(0, Math.min(255, Math.round(v * dim + (this.rgbRand() * 2 - 1) * RGB_NOISE)))) as [number, number, number];
+    }
+    this.stats.rgbReads.push({ item: id ?? "", rgb, t: Math.round(this.t * 10) / 10 });
+    return rgb;
+  }
+
   /** Wait until the next wave. Returns false (after a short wait) if nobody waves again. */
   waitForWave(): boolean {
+    this.stats.waitCalls.push(Math.round(this.t * 10) / 10);
     const next = (this.world.waves ?? [])[this.wavesSeen];
     if (next === undefined) {
       this.wait(1);
@@ -883,6 +964,9 @@ export function robotApi(sim: Sim) {
     launch: () => s.launch(),
     unlock: () => s.unlock(),
     photo: () => s.photo(),
+    driveFor: (seconds: number) => s.driveFor(seconds),
+    tryCode: (code: unknown) => s.tryCode(code),
+    itemRgb: () => s.itemRgb(),
     temperature: () => s.readTemperature(),
     power: () => s.readPower(),
     print: (...parts: unknown[]) => s.print(parts.map(String).join(" ")),
@@ -929,6 +1013,9 @@ export const PYTHON_NAMES: Record<string, keyof RobotApi> = {
   launch: "launch",
   unlock: "unlock",
   photo: "photo",
+  drive_for: "driveFor",
+  try_code: "tryCode",
+  item_rgb: "itemRgb",
   temperature: "temperature",
   power: "power",
 };

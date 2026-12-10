@@ -112,6 +112,13 @@ export type Mission = {
    */
   blocksStarter?: unknown;
   /**
+   * Other mats the same program must also pass ("the same code has to work in
+   * a bright world and a dark one"). Each runs after the main run, and the
+   * mission passes only when every one passes its check, with the world that
+   * was run. The learner sees the main mat play back.
+   */
+  variants?: { label: string; world: World }[];
+  /**
    * A bonus mission that goes with lab `lab` (it doesn't take a class of its
    * own, so the other labs keep their numbers).
    */

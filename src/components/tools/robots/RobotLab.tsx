@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { DEFAULT_LANG, MISSIONS, SEMESTERS, TIER_LABEL, buildClassSets, labsPerSemester, type GoalResult, type Lang, type Mission, type Program, type Tier } from "./missions";
+import { DEFAULT_LANG, MISSIONS, checkMission, SEMESTERS, TIER_LABEL, buildClassSets, labsPerSemester, type GoalResult, type Lang, type Mission, type Program, type Tier } from "./missions";
 import { REFERENCE } from "./reference";
 import { EMPTY_WORKSPACE, blockIcon, blocksToJs, migrateCode, migrateWorkspace, type LabelMode } from "./robotBlocks";
 import Stage, { FLOOR } from "./Stage";
@@ -555,8 +555,8 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
                                     <Stage world={m.world} scene={m.scene} frame={new Sim(m.world).frames[0]} thumbnail />
                                   </div>
                                   {m.semester && (
-                                    <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${tier ? TIER_STYLE[tier] : m.challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
-                                      {tier ? TIER_LABEL[tier] : m.challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
+                                    <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${tier ? TIER_STYLE[tier] : cs.tiered ? "bg-[#001532]/85 text-white" : m.challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
+                                      {tier ? TIER_LABEL[tier] : cs.tiered ? "Practice" : m.challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
                                     </span>
                                   )}
                                   {tier && m.challenge && (
@@ -619,6 +619,8 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   const runId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pyReady = useRef(false);
+  /** Runs on the mission's other mats (Mission.variants), kept for the check. */
+  const extras = useRef<{ trace: Trace; error: string | null }[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const theme = saved.theme;
   const dark = theme === "dark";
@@ -650,6 +652,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
         return;
       }
       setStatusText("");
+      extras.current = msg.extras ?? [];
       setError(msg.error);
       setTrace(msg.trace);
       setResult(null);
@@ -748,7 +751,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
     setResult(null);
     setTrace(null);
     setStatus(lang === "py" && !pyReady.current ? "loading" : "running");
-    worker.current?.postMessage({ type: "run", id, lang: lang === "py" ? "py" : "js", code: program, world: mission.world });
+    worker.current?.postMessage({ type: "run", id, lang: lang === "py" ? "py" : "js", code: program, world: mission.world, variants: mission.variants?.map((v) => v.world) });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(
       () => {
@@ -783,7 +786,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
     setStatus("done");
     setTrace((tr) => {
       if (tr) {
-        const r = mission.check(tr, mission.world);
+        const r = checkMission(mission, tr, extras.current);
         if (mission.id !== "sandbox") {
           setResult(r);
           if (r.ok) {

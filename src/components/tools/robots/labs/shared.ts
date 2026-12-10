@@ -39,3 +39,25 @@ export function lightMatch(trace: Trace, world: World, onlyDark = false) {
 
 export const firstShown = (trace: Trace, text: string) => trace.frames.find((f) => f.display === text)?.t ?? Infinity;
 export const printed = (trace: Trace, n: number, tol = 0.01) => trace.log.some((l) => numbersIn(l.text).some((x) => Math.abs(x - n) <= tol));
+
+/** Did the robot move or turn at any time between t0 and t1 (seconds)? */
+export function movedBetween(trace: Trace, t0: number, t1: number) {
+  for (let i = 1; i < trace.frames.length; i++) {
+    const a = trace.frames[i - 1];
+    const b = trace.frames[i];
+    if (b.t > t0 + 0.01 && b.t < t1 - 0.01 && (Math.abs(a.x - b.x) > 0.05 || Math.abs(a.y - b.y) > 0.05 || a.heading !== b.heading)) return true;
+  }
+  return false;
+}
+/** The robot's light colour (or "off") at time t. */
+export const ledAt = (trace: Trace, t: number) => (trace.frames.find((f) => f.t >= t - 0.001) ?? trace.frames[trace.frames.length - 1]).led;
+/** Where the robot was at time t. */
+export const spotAt = (trace: Trace, t: number) => trace.frames.find((f) => f.t >= t - 0.001) ?? trace.frames[trace.frames.length - 1];
+/** The texts the robot's screen showed, in order, without repeats and without blanks. */
+export function screenSeq(trace: Trace): string[] {
+  const out: string[] = [];
+  for (const f of trace.frames) if (f.display && f.display !== out[out.length - 1]) out.push(f.display);
+  return out;
+}
+/** Beeps heard while the robot was inside a zone. */
+export const beepsIn = (trace: Trace, z: Zone) => trace.sounds.filter((s) => s.kind === "beep" && inZone(spotAt(trace, s.t), z)).length;

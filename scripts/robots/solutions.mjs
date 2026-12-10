@@ -5,6 +5,7 @@ import { LAB_JS } from "./lab-solutions.mjs";
 
 export const JS = {
   ...LAB_JS,
+  "egg-hunt-wave": `waitForWave(); forward(20); beep(); forward(20); beep(); forward(20); beep(); forward(35);`,
   "egg-hunt": `forward(20); beep(); forward(20); beep(); forward(20); beep(); forward(35);`,
   "wave-concert": `waitForWave(); forward(55); play("C"); play("E"); play("G");`,
   "coral-reef": `while (!obstacle()) { forward(2); } drop(); led("green");`,

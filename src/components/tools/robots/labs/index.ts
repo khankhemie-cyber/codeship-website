@@ -7,7 +7,9 @@
  * Which class and tier each one plays in is set in ../classSets.ts.
  */
 
-export { EXPLORER_LABS } from "./explorers";
+import { EXPLORER_LABS as EXPLORER_BASE } from "./explorers";
+import { EXPLORER_V12 } from "./explorers12";
+export const EXPLORER_LABS = [...EXPLORER_BASE, ...EXPLORER_V12];
 export { BUILDER_LABS } from "./builders";
 export { DEVELOPER_LABS } from "./developers";
 export { ENGINEER_LABS, WAVE_ROUNDS } from "./engineers";
