@@ -156,7 +156,7 @@ export const BUILDER_V12: Mission[] = [
   // ======================================================== S2 · Class 1 · Find the shade stretch
   BS2(1, {
     id: "shade-record",
-    title: "Find the shade: write it down",
+    title: "Find the shade stretch: record the reading",
     story: { who: "Sunny the sunflower", face: "🌻", says: "Detectives write down what they find! Record the light reading in the sun. Then find the shade, and record the reading again. The second number should be smaller." },
     goal: "Record the light reading before you drive, find the shade (repeat until dark), turn your light on, then record the reading again.",
     hint: "record light reading. repeat until dark: forward 2. light on. record light reading again.",
@@ -171,7 +171,7 @@ export const BUILDER_V12: Mission[] = [
       if ((rows[rows.length - 1].value as number) >= (rows[0].value as number)) return notYet("The second reading should be darker than the first. Record it in the shade.");
       return pass(`Sun ${rows[0].value}, shade ${rows[rows.length - 1].value}. The numbers prove the shade is darker!`);
     },
-    starter: blank("Find the shade: write it down"),
+    starter: blank("Find the shade stretch: record the reading"),
   }),
 
   // ======================================================== S2 · Class 5 · Go outside?

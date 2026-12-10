@@ -205,7 +205,7 @@ export const SNACK_PAID_LEVELS: SnackLevel[] = [
     example: "const n = Number(typed);",
     mission: "A snack stand's order box gives the detective text. Write orderTotal(typed, per) so it returns the total calories.",
     fn: "orderTotal",
-    starter: "function orderTotal(typed, per) {\n  // typed is text, so + joins it instead of adding\n  return typed + per;\n}\n",
+    starter: "function orderTotal(typed, per) {\n  // typed is text, so + joins it instead of adding\n  // BUG: fix it with Number() and *\n  return typed + per;\n}\n",
     par: 2,
     hint: "Turn the text into a number first: Number(typed). Then multiply by per.",
     tools: [{ label: "Number(", insert: "Number(" }, { label: "typed", insert: "typed" }, { label: "*", insert: " * " }, { label: "return", insert: "return " }],

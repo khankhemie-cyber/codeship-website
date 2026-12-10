@@ -62,10 +62,10 @@ export const CLASS_SETS: ClassSet[] = [
   set("Builders", "S1", 3, "Robot photo spot", [core("photo-spot-1"), up("photo-spot-2"), boss("photo-spot-3")]),
   set("Builders", "S1", 4, "Demo", [core("dance-party"), up("dance-caption"), boss("dance-twice")]),
   // ---- Builders S2 · Weather Helper
-  set("Builders", "S2", 1, "Read the light sensor", [core("meadow-shade"), up("shade-record"), boss("firefly-forest")]),
+  set("Builders", "S2", 1, "Light detective", [core("meadow-shade"), up("shade-record"), boss("firefly-forest")]),
   set("Builders", "S2", 2, "If dark, then lights on", [core("firefly-forest"), up("owl-watch"), boss("night-train")]),
   set("Builders", "S2", 3, "Go outside?", [core("owl-watch"), up("go-outside-1"), boss("go-outside-2")]),
-  set("Builders", "S2", 4, "Film it for the page", [core("night-train"), up("train-record"), boss("go-outside-2")]),
+  set("Builders", "S2", 4, "Film the proof", [core("night-train"), up("train-record"), boss("go-outside-2")]),
   // ---- Developers S1 · Homework Timer & Focus Tool
   set("Developers", "S1", 1, "Variables on the screen", [core("control-crew"), up("hangar-trip"), boss("lab-beacon")]),
   set("Developers", "S1", 2, "Focus pod countdown", [core("focus-pod-1"), up("focus-pod-2"), boss("focus-pod-3")]),

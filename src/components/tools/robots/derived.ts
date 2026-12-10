@@ -81,7 +81,7 @@ export function deriveMissions(c: Challenges): Mission[] {
     {
       ...nightTrain,
       id: "train-record",
-      title: "Train through the tunnels: write down the dark",
+      title: "Train stretch: record each tunnel",
       story: { who: "Conductor Kofi", face: "🧑‍✈️", says: "Engineers keep a logbook! Drive the whole line with your headlight working, and record the light reading inside each tunnel. The Data tab is your logbook." },
       goal: "Do the train run (light on in the tunnels, off outside). Also record a light reading inside each tunnel.",
       hint: "Add record light reading in the dark branch of your if / else, so it only happens inside a tunnel.",
@@ -94,7 +94,7 @@ export function deriveMissions(c: Challenges): Mission[] {
         if (missing >= 0) return notYet(`No light reading from tunnel ${missing + 1} yet. Record the light while you are inside it.`);
         return pass("A reading from every tunnel in your logbook. Ready for the page!");
       },
-      starter: { js: "// Train through the tunnels: write down the dark\nfor (let i = 0; i < 10; i++) {\n  forward(2);\n}\n", py: "# Train through the tunnels: write down the dark\nfor i in range(10):\n    forward(2)\n" },
+      starter: { js: "// Train stretch: record each tunnel\nfor (let i = 0; i < 10; i++) {\n  forward(2);\n}\n", py: "# Train stretch: record each tunnel\nfor i in range(10):\n    forward(2)\n" },
     },
     {
       ...rocket,
