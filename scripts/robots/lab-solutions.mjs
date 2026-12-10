@@ -38,6 +38,7 @@ export const LAB_JS = {
   "farm-rooster": `forward(30); beep();`,
   "farm-backward": `forward(10); pickUp(); backward(55); drop();`,
   "farm-piglets": `beep(); beep(); beep(); beep(); beep();`,
+  "fix-robot-1": `forward(50); turnRight(90); forward(30);`,
   "music-hello": `play("C"); play("D"); play("E");`,
   "gym-steps": `forward(20); play("C"); forward(20); play("E"); forward(20); play("G");`,
   "party-surprise": `waitForWave(); led("red"); led("green"); beep();`,

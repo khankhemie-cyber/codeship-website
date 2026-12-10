@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { DEFAULT_LANG, MISSIONS, SEMESTERS, labsPerSemester, type GoalResult, type Lang, type Mission, type Program } from "./missions";
+import { DEFAULT_LANG, MISSIONS, SEMESTERS, TIER_LABEL, buildClassSets, labsPerSemester, type GoalResult, type Lang, type Mission, type Program, type Tier } from "./missions";
 import { REFERENCE } from "./reference";
 import { EMPTY_WORKSPACE, blockIcon, blocksToJs, migrateCode, migrateWorkspace, type LabelMode } from "./robotBlocks";
 import Stage, { FLOOR } from "./Stage";
@@ -140,6 +140,9 @@ function sound(kind: SoundEvent["kind"] | "win", note?: string) {
       case "wave":
         // A soft whoosh as the hand passes the sensor.
         return tone(ac, now, 300, 0.25, "sine", 0.06, 600);
+      case "press":
+        // A short click, a little higher than the beep.
+        return tone(ac, now, 1320, 0.07, "square", 0.05);
       case "beep":
         return tone(ac, now, 880, 0.2, "square", 0.07);
       case "note":
@@ -287,6 +290,8 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
     return pts;
   }, [frames, i]);
   const waveNow = Boolean(trace?.sounds.some((sd) => sd.kind === "wave" && t >= sd.t && t - sd.t < 0.8));
+  const pressSound = trace?.sounds.find((sd) => sd.kind === "press" && t >= sd.t && t - sd.t < 0.8);
+  const pressNow = pressSound?.button ?? null;
   const sn = frame.sensors;
   const end = trace?.endTime ?? 0;
   const atEnd = trace !== null && t >= end;
@@ -300,7 +305,7 @@ function Player({ mission, trace, playKey, speed, setSpeed, result, onEnd, onNex
   return (
     <div className="flex flex-col gap-3">
       <div className="relative rounded-2xl bg-[var(--rl-stage)] p-2 sm:p-3">
-        <Stage world={mission.world} scene={mission.scene} frame={frame} trail={trail} frames={trace?.frames} index={i} sounds={trace?.sounds} waveNow={waveNow} />
+        <Stage world={mission.world} scene={mission.scene} frame={frame} trail={trail} frames={trace?.frames} index={i} sounds={trace?.sounds} waveNow={waveNow} pressNow={pressNow} />
         {result?.ok && atEnd && (
           <>
             <Confetti />
@@ -457,12 +462,18 @@ function DataView({ trace }: { trace: Trace | null }) {
 
 const SEMESTER_NAME: Record<string, string> = { S1: "Semester 1", S2: "Semester 2", S3: "Semester 3", S4: "Semester 4", Capstone: "Capstone" };
 
-/** "Semester 1 · Lab 2 of 4" for a mission. */
+/** "Semester 1 · Class 4 · Robot Lab 2 of 4 · Core" for a mission. */
 export function labLabel(m: Mission) {
   if (!m.semester) return "";
-  if (m.bonus) return `${SEMESTER_NAME[m.semester]} · Bonus for lab ${m.lab}`;
-  return `${SEMESTER_NAME[m.semester]} · Lab ${m.lab} of ${labsPerSemester(m.program)}`;
+  const lab = m.bonus && !m.tier ? `Bonus for Robot Lab ${m.lab}` : `Robot Lab ${m.lab} of ${labsPerSemester(m.program)}`;
+  return [SEMESTER_NAME[m.semester], m.classNo ? `Class ${m.classNo}` : "", lab, m.tier ? TIER_LABEL[m.tier] : ""].filter(Boolean).join(" · ");
 }
+
+const TIER_STYLE: Record<Tier, string> = {
+  core: "bg-[#001532]/85 text-white",
+  levelup: "bg-[#0F6F7C] text-white",
+  boss: "bg-[#B3261E] text-white",
+};
 
 function MissionGallery({ missions, current, done, onPick, onClose }: { missions: Mission[]; current: string; done: string[]; onPick: (m: Mission) => void; onClose: () => void }) {
   const programs = PROGRAMS.filter((p) => missions.some((m) => m.program === p));
@@ -472,7 +483,7 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
         <div className="mb-5 flex items-start gap-3">
           <div>
             <h2 className="font-display text-2xl font-extrabold">Choose a mission</h2>
-            <p className="text-sm text-[var(--rl-muted)]">One mission for each Robot Lab class. The last one in each semester is the big challenge.</p>
+            <p className="text-sm text-[var(--rl-muted)]">Each Robot Lab class has up to three levels: Core, Level up and Boss. Pass one and move straight on. The star is the big challenge of the semester.</p>
           </div>
           <button onClick={onClose} className={`${iconBtn} ml-auto shrink-0`} aria-label="Close">
             <Icon name="x" />
@@ -481,7 +492,16 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
         {programs.map((p) => {
           const list = missions.filter((m) => m.program === p);
           const st = PROGRAM_STYLE[p];
-          const groups = p === "Everyone" ? [list] : SEMESTERS.map((sem) => list.filter((m) => m.semester === sem));
+          const ids = new Set(list.map((m) => m.id));
+          const sets = buildClassSets()
+            .filter((cs) => cs.program === p)
+            .map((cs) => ({ ...cs, missions: cs.missions.filter((x) => ids.has(x.mission.id)) }))
+            .filter((cs) => cs.missions.length);
+          // One group per semester, each a list of class sets (Everyone has a single plain group).
+          const groups: { semester?: string; fits?: string; sets: typeof sets }[] =
+            p === "Everyone"
+              ? [{ sets: [{ id: "free", program: p, semester: "S1", lab: 0, classNo: 0, title: "", members: [], tiered: false, missions: list.map((mission) => ({ mission })) }] }]
+              : SEMESTERS.map((sem) => ({ semester: sem, fits: list.find((m) => m.semester === sem)?.fits, sets: sets.filter((cs) => cs.semester === sem) }));
           return (
             <section key={p} className="mb-7" aria-label={st.label}>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider">
@@ -496,55 +516,71 @@ function MissionGallery({ missions, current, done, onPick, onClose }: { missions
                   </span>
                 )}
               </h3>
-              {groups.map((group, gi) =>
-                group.length ? (
+              {groups.map((group, gi) => {
+                const all = group.sets.flatMap((cs) => cs.missions.map((x) => x.mission));
+                const uniq = Array.from(new Set(all.map((m) => m.id)));
+                return uniq.length ? (
                   <div key={gi} className="mb-4">
-                    {group[0].semester && (
+                    {group.semester && (
                       <h4 className="mb-2 flex items-baseline gap-2 text-[13px] font-extrabold">
-                        {SEMESTER_NAME[group[0].semester]}
-                        <span className="font-semibold text-[var(--rl-muted)]">· {group[0].fits.replace(/^(S\d|Capstone) /, "")}</span>
+                        {SEMESTER_NAME[group.semester]}
+                        <span className="font-semibold text-[var(--rl-muted)]">· {group.fits?.replace(/^(S\d|Capstone) /, "")}</span>
                         <span className="ml-auto text-xs font-bold text-[var(--rl-muted)]">
-                          {group.filter((m) => done.includes(m.id)).length} of {group.length} done
+                          {uniq.filter((id) => done.includes(id)).length} of {uniq.length} done
                         </span>
                       </h4>
                     )}
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                      {group.map((m) => {
-                        const isDone = done.includes(m.id);
-                        const challenge = m.semester && !m.bonus && m.lab === labsPerSemester(m.program);
-                        return (
-                          <button
-                            key={m.id}
-                            onClick={() => onPick(m)}
-                            title={m.goal}
-                            className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--rl-surface)] text-left transition hover:-translate-y-0.5 hover:shadow-xl ${m.id === current ? "border-[#D58401] ring-2 ring-[#D58401]" : "border-[var(--rl-border)]"} ${focusRing}`}
-                          >
-                            <div className="relative p-1.5" style={{ background: st.colour }}>
-                              <div className="overflow-hidden rounded-md ring-1 ring-white/30">
-                                <Stage world={m.world} scene={m.scene} frame={new Sim(m.world).frames[0]} thumbnail />
-                              </div>
-                              {m.semester && (
-                                <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
-                                  {challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
-                                </span>
-                              )}
-                              {isDone && (
-                                <span className="absolute right-2.5 top-2.5 inline-flex items-center rounded-full bg-[#2EB84B] p-0.5 text-white shadow" aria-label="Done">
-                                  <Icon name="check" className="h-3.5 w-3.5" />
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-1 flex-col gap-0.5 p-2">
-                              <span className="font-display text-[13px] font-extrabold leading-tight">{m.title}</span>
-                              <span className="line-clamp-2 text-[11px] leading-snug text-[var(--rl-muted)]">{m.goal}</span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {group.sets.map((cs) => (
+                      <div key={cs.id} className="mb-3" data-testid={`class-set-${cs.id}`}>
+                        {cs.classNo > 0 && (
+                          <h5 className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs font-extrabold text-[var(--rl-muted)]">
+                            <span className="rounded-md bg-[var(--rl-hover)] px-1.5 py-0.5 text-[var(--rl-text)]">Class {cs.classNo}</span>
+                            <span>Robot Lab {cs.lab} of {labsPerSemester(cs.program)}</span>
+                            {cs.tiered && <span className="font-semibold">· {cs.title}</span>}
+                          </h5>
+                        )}
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                          {cs.missions.map(({ mission: m, tier }) => {
+                            const isDone = done.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                onClick={() => onPick(m)}
+                                title={m.goal}
+                                data-testid={`mission-${m.id}`}
+                                className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--rl-surface)] text-left transition hover:-translate-y-0.5 hover:shadow-xl ${m.id === current ? "border-[#D58401] ring-2 ring-[#D58401]" : "border-[var(--rl-border)]"} ${focusRing}`}
+                              >
+                                <div className="relative p-1.5" style={{ background: st.colour }}>
+                                  <div className="overflow-hidden rounded-md ring-1 ring-white/30">
+                                    <Stage world={m.world} scene={m.scene} frame={new Sim(m.world).frames[0]} thumbnail />
+                                  </div>
+                                  {m.semester && (
+                                    <span className={`absolute left-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shadow ${tier ? TIER_STYLE[tier] : m.challenge ? "bg-[#F0D030] text-[#001532]" : "bg-[#001532]/85 text-white"}`}>
+                                      {tier ? TIER_LABEL[tier] : m.challenge ? "★ Challenge" : `Lab ${m.lab}${m.bonus ? " bonus" : ""}`}
+                                    </span>
+                                  )}
+                                  {tier && m.challenge && (
+                                    <span className="absolute left-2.5 top-8 rounded-full bg-[#F0D030] px-1.5 py-0.5 text-[10px] font-extrabold text-[#001532] shadow">★ Challenge</span>
+                                  )}
+                                  {isDone && (
+                                    <span className="absolute right-2.5 top-2.5 inline-flex items-center rounded-full bg-[#2EB84B] p-0.5 text-white shadow" aria-label="Done">
+                                      <Icon name="check" className="h-3.5 w-3.5" />
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-1 flex-col gap-0.5 p-2">
+                                  <span className="font-display text-[13px] font-extrabold leading-tight">{m.title}</span>
+                                  <span className="line-clamp-2 text-[11px] leading-snug text-[var(--rl-muted)]">{m.goal}</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ) : null,
-              )}
+                ) : null;
+              })}
             </section>
           );
         })}
@@ -667,7 +703,7 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
   function open(m: Mission, l: Lang, s: Saved = saved, override?: unknown) {
     setMission(m);
     setLang(l);
-    if (l === "blocks") setBlocks(migrateWorkspace(override ?? s.blocks[m.id] ?? EMPTY_WORKSPACE));
+    if (l === "blocks") setBlocks(migrateWorkspace(override ?? s.blocks[m.id] ?? m.blocksStarter ?? EMPTY_WORKSPACE));
     else setCode(typeof override === "string" ? migrateCode(override) : s.code[keyOf(m.id, l)] ?? m.starter[l]);
     setDocKey(`${m.id}:${l}:${Date.now()}`);
     setTrace(null);
@@ -905,8 +941,26 @@ export default function RobotLab({ programs }: { programs: Program[] }) {
                 </button>
               ))}
             </div>
+            {lang === "blocks" && mission.blocksStarter !== undefined && (
+              <button
+                onClick={() => {
+                  // Back to the program the mission came with (the bug is planted again).
+                  saveBlocks(mission.blocksStarter);
+                  setDocKey(`${mission.id}:blocks:${Date.now()}`);
+                  setTrace(null);
+                  setResult(null);
+                  setError(null);
+                  setStatus("idle");
+                }}
+                data-testid="robot-start-over"
+                title="Put the starting blocks back, the way the mission gave them"
+                className={`ml-auto inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border)] px-2 py-1 text-xs font-semibold text-[var(--rl-muted)] hover:bg-[var(--rl-hover)] hover:text-[var(--rl-text)] ${focusRing}`}
+              >
+                <Icon name="restart" className="h-3.5 w-3.5" /> Start over
+              </button>
+            )}
             {lang === "blocks" && (
-              <label className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-[var(--rl-muted)]" title="Block labels (for the adult): pictures only hides the words on every block">
+              <label className={`${mission.blocksStarter !== undefined ? "" : "ml-auto "}flex items-center gap-1.5 text-xs font-semibold text-[var(--rl-muted)]`} title="Block labels (for the adult): pictures only hides the words on every block">
                 <span className="hidden lg:inline">Labels</span>
                 <select
                   value={saved.labels}

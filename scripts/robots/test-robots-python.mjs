@@ -205,5 +205,26 @@ test("python: Wave-start concert passes with wait_for_wave()", () => {
   assert(m.check(trace, m.world).ok, m.check(trace, m.world).message);
 });
 
+test("python: wait_for_button() and pressed() (buttons A and B, curriculum v1.2)", () => {
+  const world = { ...missionById("sandbox").world, lightZones: [], presses: [{ t: 1, button: "a" }, { t: 2, button: "b" }, { t: 3, button: "a" }] };
+  const { trace, error } = run(`first = wait_for_button("a")\nprint(first)\nwait(5)\nn = 0\nwhile pressed("a"):\n    n += 1\nprint(n, pressed("b"))\nprint(repr(wait_for_button()))\n`, world);
+  assert(!error, error);
+  assert(trace.log.map((l) => l.text.trim()).join("|") === "a|1 True|''", JSON.stringify(trace.log));
+});
+test("python: Fix the robot passes once the wrong turn is swapped", () => {
+  const m = missionById("fix-robot-1");
+  const bug = run(m.starter.py, m.world);
+  assert(!m.check(bug.trace, m.world).ok, "starter passes");
+  const { trace, error } = run("forward(50)\nturn_right(90)\nforward(30)\n", m.world);
+  assert(!error && m.check(trace, m.world).ok, m.check(trace, m.world).message);
+});
+test("python: colour() is noisy in a dim room, and only there", () => {
+  const w = (light) => ({ ...missionById("sandbox").world, lines: [], walls: [], lightZones: [], presses: [], light, dimColourBelow: 30, zones: [{ x: 0, y: 0, w: 160, h: 110, colour: "red" }] });
+  const code = "for i in range(100):\n    print(colour())\n";
+  const bright = run(code, w(80)).trace.log.map((l) => l.text.trim());
+  const dim = run(code, w(5)).trace.log.map((l) => l.text.trim());
+  assert(bright.every((c) => c === "red") && dim.some((c) => c !== "red"), `${new Set(dim)}`);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

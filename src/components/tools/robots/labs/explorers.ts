@@ -69,6 +69,44 @@ export const EXPLORER_LABS: Mission[] = [
     starter: blank("Count the piglets"),
   }),
 
+  ES1(4, {
+    id: "fix-robot-1",
+    title: "Fix the robot",
+    story: { who: "Farmer Rosa", face: "👩‍🌾", says: "Oh no! The robot has a bug. I wrote a program to bring it to the basket, but it went the wrong way. Can you find the bug and fix it?" },
+    goal: "The program is already there. Run it, watch where the robot goes, then fix the one wrong turn block so it reaches the basket.",
+    hint: "Run the blocks first. Which way should the robot turn to get down to the basket? Swap the turn block for the other way.",
+    scene: { theme: "barn", decor: [{ kind: "hay", x: 8, y: 44, r: 4 }, { kind: "hen", x: 90, y: 10 }, { kind: "fence", x: 0, y: 57, w: 100 }], zoneIcons: { basket: "basket" } },
+    world: base({
+      w: 100,
+      h: 60,
+      robot: "scout",
+      start: { x: 10, y: 15, heading: 0 },
+      zones: [{ id: "basket", x: 46, y: 36, w: 28, h: 22, colour: "yellow", label: "Basket" }],
+    }),
+    // Planted bug: the robot should turn right (down the mat) but the turn block says left.
+    blocksStarter: {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "robot_start",
+            x: 30,
+            y: 30,
+            next: { block: { type: "robot_forward", fields: { N: 50 }, next: { block: { type: "robot_turn_left", fields: { N: 90 }, next: { block: { type: "robot_forward", fields: { N: 30 } } } } } } },
+          },
+        ],
+      },
+    },
+    check(trace, world) {
+      const f = last(trace);
+      if (inZone(f, world.zones[0])) return pass("Fixed! One block was wrong, and you found it. The robot is in the basket.");
+      if (!trace.stats.turned) return notYet("Run the blocks and watch the robot. There is a turn block in the program.");
+      if (f.y < world.start.y - 3 || trace.stats.bumps > 0) return notYet("The robot went up, away from the basket. Swap the turn block for the other way.");
+      return notYet("Almost! Check how far the robot drives and which way it turns.");
+    },
+    starter: { js: "// Fix the robot: one block is wrong\nforward(50);\nturnLeft(90);\nforward(30);\n", py: "# Fix the robot: one line is wrong\nforward(50)\nturn_left(90)\nforward(30)\n" },
+  }),
+
   ES2(1, {
     id: "music-hello",
     title: "Sing hello",
