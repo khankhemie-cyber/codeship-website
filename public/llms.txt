@@ -10,8 +10,7 @@
 > per week). Classes run in person on Saturdays at Core21, 21 Simcoe St
 > South, Oshawa (serving Oshawa, Whitby, Courtice, Bowmanville, and
 > Clarington). Explorers and Builders meet 9:00-10:00 AM; Developers and
-> Engineers meet 11:30 AM-12:30 PM, and Engineers can also choose a second
-> class, 12:30-1:30 PM. Classes also run live online across
+> Engineers meet 11:30 AM-12:30 PM. Classes also run live online across
 > Canada (Tuesdays for Explorers/Builders, Thursdays for Developers/Engineers,
 > 4-6 PM ET). The January 2027 semester (Jan 16 - Mar 6, 2027 in person; online
 > from Jan 12 or Jan 14) is open for booking. Free trial class (November 2026 only): one free trial class per
@@ -59,7 +58,7 @@
 
 - [All locations](https://www.codeshipacademy.com/locations)
 - [Oshawa (in person)](https://www.codeshipacademy.com/locations/oshawa)
-- In-person Saturday classes: Core21, 21 Simcoe St South, Oshawa, Explorers & Builders 9:00–10:00 AM, Developers & Engineers 11:30 AM–12:30 PM, Engineers also 12:30–1:30 PM; booking the January 2027 semester (serving Durham Region, Oshawa, Whitby, Courtice, Bowmanville, Clarington)
+- In-person Saturday classes: Core21, 21 Simcoe St South, Oshawa, Explorers & Builders 9:00–10:00 AM, Developers & Engineers 11:30 AM–12:30 PM; booking the January 2027 semester (serving Durham Region, Oshawa, Whitby, Courtice, Bowmanville, Clarington)
 - In-person waitlist (online open): Toronto, Mississauga, Brampton, Markham, Scarborough, Vaughan, Milton, Calgary, Edmonton, Vancouver, Surrey
 - Online: open across Canada. Tuesdays (Explorers, Builders) and Thursdays (Developers, Engineers), 4-6 PM ET
 
