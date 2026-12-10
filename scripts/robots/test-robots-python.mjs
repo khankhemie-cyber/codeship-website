@@ -185,9 +185,9 @@ test("python: wait_for_wave() and waved() (curriculum v1.2 hand wave)", () => {
   assert(!error, error);
   assert(trace.log.some((l) => l.text.trim() === "3") && trace.stats.unlocks.length === 1, JSON.stringify(trace.log));
 });
-test("python: an old wait_for_clap() program is pointed at wait_for_wave()", () => {
+test("python: an old wait_for_clap() program silently runs as wait_for_wave()", () => {
   const { error } = run("wait_for_clap()\n", missionById("wave-concert").world);
-  assert(/Did you mean wait_for_wave\(\)\?/.test(error ?? ""), error);
+  assert(!error, error);
 });
 test("python: Wave-code lock passes with counted waves and if / elif / else", () => {
   const m = missionById("wave-code-lock");

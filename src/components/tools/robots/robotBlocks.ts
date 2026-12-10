@@ -19,6 +19,7 @@
  */
 
 import { WAVE_SVG_BODY } from "../shared/waveIcon";
+import { migrateCode } from "./sim";
 
 export type LabelMode = "words" | "icons";
 
@@ -389,10 +390,7 @@ export function migrateWorkspace<T>(workspace: T): T {
   return JSON.parse(text.replace(/"robot_wait_clap"/g, '"robot_wait_wave"').replace(/"clapped\(\)"/g, '"waved()"')) as T;
 }
 
-/** Student code saved before v1.2: the clap calls become the wave calls. */
-export function migrateCode(code: string): string {
-  return code.replace(/\bwaitForClap\(/g, "waitForWave(").replace(/\bwait_for_clap\(/g, "wait_for_wave(").replace(/\bclapped\(/g, "waved(");
-}
+export { migrateCode };
 
 /** Turns a saved workspace into JavaScript. Returns "" if there is no start block. */
 export function blocksToJs(workspace: unknown): string {

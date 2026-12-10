@@ -831,3 +831,8 @@ export const PYTHON_NAMES: Record<string, keyof RobotApi> = {
 
 /** The JavaScript names, in the order the reference card lists them. */
 export const JS_NAMES = Object.keys(robotApi(null as unknown as Sim)) as (keyof RobotApi)[];
+
+/** Student code saved before curriculum v1.2 called the old trigger names; they now mean the wave. */
+export function migrateCode(code: string): string {
+  return code.replace(/\bwaitForClap\(/g, "waitForWave(").replace(/\bwait_for_clap\(/g, "wait_for_wave(").replace(/\bclapped\(/g, "waved(");
+}

@@ -268,8 +268,9 @@ test("wave: an old clap program still opens and runs (blocks and code are migrat
   assert(/waitForWave\(\);/.test(js) && /if \(waved\(\)\)/.test(js), js);
   assert(!/clap/.test(JSON.stringify(migrateWorkspace(old))), "workspace not migrated");
   assert(migrateCode("waitForClap();\nwait_for_clap()\nif clapped(): beep()") === "waitForWave();\nwait_for_wave()\nif waved(): beep()", "code not migrated");
-  const hint = runJs("waitForClap();", waveWorld([1])).error;
-  assert(/Did you mean waitForWave\(\)\?/.test(hint) && !/clap/i.test(hint.replace("waitForClap", "")), hint);
+  const out = runJs("waitForClap();\nbeep();", waveWorld([1]));
+  assert(out.error === null, out.error);
+  assert(out.trace.stats.beeps === 1, "old clap program did not run as a wave program");
 });
 
 // Pictures-only labels, like CODEship Blocks.
