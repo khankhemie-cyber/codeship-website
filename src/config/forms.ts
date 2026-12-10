@@ -10,7 +10,7 @@ export const AGENT_FORMS_URL = process.env.NEXT_PUBLIC_AGENT_FORMS_URL ?? "";
 
 export const USE_AGENT_FORMS = process.env.NEXT_PUBLIC_USE_AGENT_FORMS === "true" && AGENT_FORMS_URL !== "";
 
-export type AgentFormType = "family" | "school" | "clinic" | "partner" | "franchise" | "contact";
+export type AgentFormType = "family" | "school" | "clinic" | "partner" | "franchise" | "contact" | "international" | "careers";
 
 export function agentFormEndpoint(type: AgentFormType): string {
   return `${AGENT_FORMS_URL.replace(/\/$/, "")}/api/forms/${type}`;

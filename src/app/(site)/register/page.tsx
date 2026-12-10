@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import RegistrationForm from "@/components/RegistrationForm";
+import InternationalInquiryForm from "@/components/forms/InternationalInquiryForm";
+import { USE_AGENT_FORMS } from "@/config/forms";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { PROGRAM_LINKS, PROGRAM_ORDER, ageLabel, isProgramLevel } from "@/lib/payment-links";
 import { PRICE_LABEL, SEMESTER_SHAPE_LABEL } from "@/config/offering";
@@ -64,7 +66,7 @@ export default function RegisterPage({ searchParams }: Props) {
           <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="bg-white shadow-md p-8">
               <h2 className="text-2xl font-bold text-[#001532] mb-6 text-center">Online Programme Registration</h2>
-              <RegistrationForm />
+              {USE_AGENT_FORMS ? <InternationalInquiryForm country="trinidad" /> : <RegistrationForm />}
             </div>
           </div>
         </section>
@@ -89,7 +91,7 @@ export default function RegisterPage({ searchParams }: Props) {
           <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="bg-white shadow-md p-8">
               <h2 className="text-2xl font-bold text-[#001532] mb-6 text-center">Program Registration</h2>
-              <RegistrationForm />
+              {USE_AGENT_FORMS ? <InternationalInquiryForm country="guyana" /> : <RegistrationForm />}
             </div>
           </div>
         </section>

@@ -44,6 +44,10 @@ const FORMS = [
     values: { name: "Fran Owner", email: "fran@example.com", region: "Calgary", message: "Hello" },
   },
   {
+    type: "international", path: "/register/?country=guyana",
+    values: { parent_name: "Gail Parent", email: "gail@example.com", country: "guyana", child_age: "10", program_interest: "builders", message: "Hello", consent_updates: true },
+  },
+  {
     type: "contact", path: "/contact/",
     values: { name: "Cory Contact", email: "cory@example.com", message: "Hello", consent_updates: true },
   },
@@ -189,6 +193,86 @@ await test("school: network failure tells them to email admin@codeshipacademy.co
   await status.getByText("admin@codeshipacademy.com").waitFor({ timeout: 10000 });
   assert((await status.getAttribute("aria-live")) === "polite", "status not aria-live");
   assert((await status.locator('a[href="mailto:admin@codeshipacademy.com"]').count()) === 1, "mailto link missing");
+  await context.close();
+});
+
+await test("international: /register?country=trinidad-tobago preselects Trinidad and sends only required keys when optionals are blank", async () => {
+  const { context, page, form, requests } = await open("/register/?country=trinidad-tobago", "international", () => ({ json: { ok: true } }));
+  assert((await form.locator('[name="country"]').inputValue()) === "trinidad", "country not preselected");
+  await fill(form, { parent_name: "Tia", email: "tia@example.com", child_age: "8" });
+  await form.getByRole("button", { name: "Send" }).click();
+  await page.getByText("Thanks. We'll reply by email.").waitFor({ timeout: 10000 });
+  const r = requests[0];
+  assert(r.url === `${WORKER}/api/forms/international`, `wrong URL ${r.url}`);
+  assert(sameKeys(Object.keys(r.body), ["parent_name", "email", "country", "child_age", "consent_updates", "company_website"]), `keys ${Object.keys(r.body).join(",")}`);
+  assert(r.body.country === "trinidad" && r.body.consent_updates === false, "values");
+  await context.close();
+});
+
+/** Careers form: same visible fields as before, posted as JSON to /api/forms/careers. */
+async function openCareers(reply) {
+  const context = await browser.newContext();
+  const requests = [];
+  await context.route(`${WORKER}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    requests.push({ url: req.url(), headers: req.headers(), body: JSON.parse(req.postData() || "null") });
+    const r = reply();
+    if (r === "abort") return route.abort("failed");
+    return route.fulfill({ status: r.status ?? 200, headers: CORS, contentType: "application/json", body: JSON.stringify(r.json) });
+  });
+  const page = await context.newPage();
+  await page.goto(base + "/careers/senior-instructor/", { waitUntil: "networkidle", timeout: 120000 });
+  const form = page.locator("form").filter({ has: page.locator('[name="careers_role"]') });
+  await form.waitFor({ timeout: 30000 });
+  return { context, page, form, requests };
+}
+async function fillCareers(page, form, { optional = true } = {}) {
+  await form.locator('[name="firstname"]').fill("Ada");
+  await form.locator('[name="lastname"]').fill("Lovelace");
+  await form.locator('[name="email"]').fill("ada@example.com");
+  await form.locator('[name="phone"]').fill("555-0100");
+  await form.locator('[name="careers_format"][value="Both"]').check();
+  await form.locator('[name="careers_locations"][value="Markham"]').check();
+  await form.locator('[name="careers_locations"][value="Vaughan"]').check();
+  await form.locator('[name="careers_availability"]').fill("Saturdays");
+  if (optional) {
+    await form.locator('[name="careers_resume_link"]').fill("https://example.com/cv");
+    await form.locator('[name="careers_message"]').fill("Hello");
+  }
+  await form.locator('[name="careers_work_authorization"]').check();
+  await form.locator('[name="careers_vsc"]').check();
+}
+
+await test("careers: posts JSON to /api/forms/careers with the existing field names, honeypot empty", async () => {
+  const { context, page, form, requests } = await openCareers(() => ({ json: { ok: true } }));
+  const hp = form.locator('input[name="company_website"]');
+  assert((await hp.count()) === 1 && (await hp.inputValue()) === "", "honeypot missing or filled");
+  assert((await form.locator('input[type="file"]').count()) === 0, "unexpected file upload");
+  await fillCareers(page, form);
+  await form.getByRole("button", { name: "Submit application" }).click();
+  await page.getByText("Application received").waitFor({ timeout: 10000 });
+  assert(requests.length === 1, `expected 1 request, got ${requests.length}`);
+  const r = requests[0];
+  assert(r.url === `${WORKER}/api/forms/careers`, `wrong URL ${r.url}`);
+  assert((r.headers["content-type"] || "").includes("application/json"), "not JSON");
+  const expected = ["firstname", "lastname", "email", "phone", "careers_role", "careers_format", "careers_locations", "careers_availability", "careers_resume_link", "careers_message", "careers_work_authorization", "careers_vsc", "company_website"];
+  assert(sameKeys(Object.keys(r.body), expected), `keys ${Object.keys(r.body).join(",")}`);
+  assert(r.body.careers_role === "senior-instructor", `role ${r.body.careers_role}`);
+  assert(JSON.stringify(r.body.careers_locations) === JSON.stringify(["Markham", "Vaughan"]), "locations");
+  assert(r.body.careers_work_authorization === true && r.body.careers_vsc === true, "confirmations");
+  assert(r.body.company_website === "", "honeypot sent non-empty");
+  await context.close();
+});
+
+await test("careers: blank optional fields are left out; network failure shows the email fallback", async () => {
+  const { context, page, form, requests } = await openCareers(() => "abort");
+  await fillCareers(page, form, { optional: false });
+  await form.getByRole("button", { name: "Submit application" }).click();
+  await form.getByRole("alert").waitFor({ timeout: 10000 });
+  assert((await form.getByRole("alert").innerText()).includes("admin@codeshipacademy.com"), "no email fallback");
+  const keys = Object.keys(requests[0].body);
+  assert(!keys.includes("careers_resume_link") && !keys.includes("careers_message"), `keys ${keys.join(",")}`);
   await context.close();
 });
 

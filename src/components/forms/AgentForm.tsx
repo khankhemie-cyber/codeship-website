@@ -45,6 +45,8 @@ interface Props {
   type: AgentFormType;
   fields: FieldDef[];
   submitLabel?: string;
+  /** Starting values by field name, e.g. the country a page is for. */
+  defaults?: Record<string, string>;
 }
 
 function normalizeErrors(raw: unknown): Errors {
@@ -61,7 +63,7 @@ function normalizeErrors(raw: unknown): Errors {
   return out;
 }
 
-export default function AgentForm({ type, fields, submitLabel = "Send" }: Props) {
+export default function AgentForm({ type, fields, submitLabel = "Send", defaults = {} }: Props) {
   const uid = useId().replace(/:/g, "");
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<Errors>({});
@@ -218,16 +220,16 @@ export default function AgentForm({ type, fields, submitLabel = "Send" }: Props)
                 )}
               </label>
               {f.type === "select" ? (
-                <select {...common} defaultValue="">
+                <select {...common} defaultValue={defaults[f.name] ?? ""}>
                   <option value="">{f.required ? "Select one" : "No preference"}</option>
                   {f.options?.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
               ) : f.type === "textarea" ? (
-                <textarea {...common} rows={5} />
+                <textarea {...common} rows={5} defaultValue={defaults[f.name]} />
               ) : (
-                <input {...common} type={f.type} inputMode={f.type === "email" ? "email" : undefined} />
+                <input {...common} type={f.type} inputMode={f.type === "email" ? "email" : undefined} defaultValue={defaults[f.name]} />
               )}
               {f.hint && <p id={`${id}-hint`} className={hintClass}>{f.hint}</p>}
               {err && <p id={`${id}-error`} className={errorClass}>{err}</p>}
