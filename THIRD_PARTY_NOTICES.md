@@ -7,7 +7,10 @@ licence. The full licence text of each package ships with it in
 
 | Software | Used for | Licence |
 |---|---|---|
-| [Three.js](https://github.com/mrdoob/three.js) | 3D graphics in Port CODEship | MIT |
+| [Three.js](https://github.com/mrdoob/three.js) | 3D graphics in Port CODEship and Motion Lab | MIT |
+| [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) (Google) | On-device body tracking in Motion Lab | Apache License 2.0 |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Used offline to make Motion Lab's spoken lines (the model is not shipped) | Apache License 2.0 |
+| [Kenney Interface Sounds and Music Jingles](https://kenney.nl/assets) | Sound effects in Motion Lab | CC0 1.0 (public domain) |
 | [Blockly](https://github.com/google/blockly) | Drag-and-drop coding blocks | Apache License 2.0 |
 | [Pyodide](https://github.com/pyodide/pyodide) | Running Python in the browser | Mozilla Public License 2.0 (unmodified) |
 | [CodeMirror](https://github.com/codemirror/dev) | Code editors in the coding tools | MIT |

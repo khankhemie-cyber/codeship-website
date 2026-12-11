@@ -21,6 +21,16 @@
 /tools/*
   X-Robots-Tag: noindex, nofollow, noarchive
 
+# Motion Lab (camera movement games) is the one page that may use the camera.
+# The camera stays on the device: frames are never stored or sent. This rule
+# comes after /* so its detach (!) replaces the site-wide policy.
+/tools/motion-lab/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), geolocation=(), payment=(), usb=(), microphone=()
+
+/motion-lab/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /workbooks/*
   X-Robots-Tag: noindex, nofollow, noarchive
 
